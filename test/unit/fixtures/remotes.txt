@@ -1,0 +1,4 @@
+mirror	https://example.com/mirror.git (fetch)
+mirror	ssh://example.com/mirror.git (push)
+origin	https://example.com/far.git (fetch)
+origin	https://example.com/far.git (push)

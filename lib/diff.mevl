@@ -1,0 +1,130 @@
+# a unified diff as git writes it: files, their hunks, and a patch of one hunk to apply alone
+
+use lib.fields
+use std.text
+
+# a hunk: its @@ line and the lines under it
+def hunk as {
+    old_start: num
+    old_count: num
+    new_start: num
+    new_count: num
+    context:   str    # what follows the second @@, as the function it is in
+    lines:     []str  # the @@ line and every line under it
+    first:     num    # the line of the diff text its @@ is on, counted from 1
+    last:      num    # the line of the diff text its last line is on
+}
+
+# one file's part of a diff
+def file as {
+    path:   str  # the file as it is after, or as it was when it is deleted
+    from:   str  # the file as it was before, "" for a new file
+    binary: bool
+    head:   []str  # the lines from "diff --git" up to its first hunk
+    hunks:  []hunk
+    first:  num
+    last:   num
+}
+
+# "a,b" or "a" of a @@ line, as [start, count]
+fun span(s: str) []num do
+    var comma: num = text.find(s, ",")
+    if comma == nil do ret [fields.whole(s), 1] end
+    ret [fields.whole(s[..comma - 1]), fields.whole(s[comma + 1..])]
+end
+
+# read "@@ -a,b +c,d @@ context"
+fun opened(line: str, at: num) hunk do
+    var h:     hunk = hunk{ lines: [line], first: at, last: at }
+    var close: num  = text.find(line, " @@", 4)
+    if close == nil do ret h end
+    var spans: []str = text.split(line[4..close - 1], " ")
+    var old:   []num = span(spans[1][2..])
+    var new:   []num = span(spans[2][2..])
+    h.old_start = old[1]
+    h.old_count = old[2]
+    h.new_start = new[1]
+    h.new_count = new[2]
+    if close + 3 <= line.len do h.context = text.trim(line[close + 3..]) end
+    ret h
+end
+
+# a path of a --- or +++ line, without its a/ or b/, or "" for /dev/null
+fun named(line: str) str do
+    var p: str = line[5..]
+    if p == "/dev/null" do ret "" end
+    if text.starts(p, "a/") or text.starts(p, "b/") do ret p[3..] end
+    ret p
+end
+
+# read a diff into its files
+fun parse(out: str) []file do
+    var files: []file = []
+    var f:     file   = nil
+    var h:     hunk   = nil
+    for at, line in fields.lines(out) do
+        if text.starts(line, "diff --git ") do
+            f = file{ head: [line], first: at, last: at }
+            # a file with no --- line, as a binary one, is named from the diff line
+            var b: num = text.find(line, " b/")
+            if b != nil do f.path = line[b + 3..] end
+            f.from = f.path
+            files.push(f)
+            h = nil
+            cnt
+        end
+        if f == nil do cnt end
+        f.last = at
+        if text.starts(line, "@@ ") do
+            h = opened(line, at)
+            f.hunks.push(h)
+            cnt
+        end
+        if h != nil do
+            h.lines.push(line)
+            h.last = at
+            cnt
+        end
+        f.head.push(line)
+        if text.starts(line, "--- ") do f.from = named(line) end
+        or text.starts(line, "+++ ") do
+            var p: str = named(line)
+            if p != "" do f.path = p end
+        end
+        or text.starts(line, "Binary files ") or line == "GIT binary patch" do f.binary = true end
+        or text.starts(line, "new file mode") do f.from = "" end
+    end
+    ret files
+end
+
+# the file and hunk a line of the diff text is in, as [file, hunk] positions, the hunk 0 on
+# a file's head, or nil past every file
+fun under(files: []file, line: num) []num do
+    for i, f in files do
+        if line < f.first or line > f.last do cnt end
+        for k, h in f.hunks do
+            if line >= h.first and line <= h.last do ret [i, k] end
+        end
+        ret [i, 0]
+    end
+    ret nil
+end
+
+# a patch of one hunk of a file, which git apply takes alone: the file's head and the hunk.
+# its line numbers stay right, since they count in the text the diff was taken from
+fun patch(f: file, k: num) str do
+    var lines: []str = f.head[..]
+    for l in f.hunks[k].lines do lines.push(l) end
+    ret text.join(lines, "\n") + "\n"
+end
+
+# the lines a hunk adds and removes, as [added, removed]
+fun counted(h: hunk) []num do
+    var added:   num = 0
+    var removed: num = 0
+    for l in h.lines[2..] do
+        if text.starts(l, "+") do added = added + 1 end
+        or text.starts(l, "-") do removed = removed + 1 end
+    end
+    ret [added, removed]
+end

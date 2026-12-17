@@ -1,0 +1,40 @@
+# writes test/unit/fixtures.mevl, the fixtures as text the tests read wherever they run:
+# mevl run --use . test/unit/embed.mevl, after make.sh and draw.mevl
+use std.file
+use std.text
+
+fun escaped(s: str) str do
+    var out:  []str = []
+    var from: num   = 1
+    for i in 1..s.len do
+        var c: str = s[i]
+        var e: str = nil
+        if c == "\\" do e = "\\\\" end
+        or c == "\"" do e = "\\\"" end
+        or c == "\{" do e = "\\\{" end
+        or c == "\n" do e = "\\n" end
+        or c == "\t" do e = "\\t" end
+        or c == "\r" do e = "\\r" end
+        or c == "\0" do e = "\\0" end
+        if e != nil do
+            out.push(s[from..i - 1])
+            out.push(e)
+            from = i + 1
+        end
+    end
+    out.push(s[from..s.len])
+    ret text.join(out)
+end
+
+var lines: []str = ["# the fixtures, written by embed.mevl from test/unit/fixtures. not to be edited", "", 'var ALL: rec = {}', ""]
+for name in text.split(text.trim(file.read("test/unit/fixtures/list")), "\n") do
+    lines.push("ALL[\"{name}\"] = \"{escaped(file.read("test/unit/fixtures/{name}"))}\"")
+end
+lines.push("")
+lines.push("# a fixture's text by its name")
+lines.push("fun get(name: str) str do")
+lines.push("    var t: any = ALL[name]")
+lines.push('    if t == nil do fail "no fixture {name}" end')
+lines.push("    ret t")
+lines.push("end")
+file.write("test/unit/fixtures.mevl", text.join(lines, "\n") + "\n")

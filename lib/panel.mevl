@@ -1,0 +1,370 @@
+# the panel: where the branch stands, what changed with its counts, and folding sections
+# of stashes, branches, recent commits and remotes
+
+use lib.actions
+use lib.git
+use lib.graph
+use lib.log
+use lib.pages
+use lib.refs
+use lib.status
+use mide.command
+use mide.editor
+use mide.file
+use mide.setting
+use mide.view
+use std.text
+
+var PANEL: str = "git.changes"
+
+var branch:  str  = ""     # the branch, or what stands in for one
+var busy:    bool = false  # the folder is being read, and another read is not started over it
+var again:   bool = false  # something changed while it was read
+var stopped: str  = ""     # what is stopped on a conflict: "rebase", "merge", "cherry-pick",
+# "revert", or ""
+
+# what each kind of stop leaves in the git folder
+var STOPS:      []str = ["rebase-merge/head-name", "rebase-apply/head-name", "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD"]
+var STOP_NAMES: []str = ["rebase", "rebase", "merge", "cherry-pick", "revert"]
+
+fun part(t: str, colored: str = "") view.part do
+    ret view.part{ text: t, tone: colored }
+end
+
+# how a letter of git's status colors a file
+fun tone(letter: str) str do
+    if letter == "A" or letter == "?" do ret "added" end
+    if letter == "D" do ret "removed" end
+    ret "changed"
+end
+
+# the parts that count lines added and removed, none for none
+fun counts(parts: []view.part, added: num, removed: num) do
+    if added != nil and added > 0 do parts.push(part("  +{added}", "added")) end
+    if removed != nil and removed > 0 do
+        var gap: str = " "
+        if added == nil or added == 0 do gap = "  " end
+        parts.push(part("{gap}−{removed}", "removed"))
+    end
+end
+
+fun heading(rows: []view.row, id: str, title: str, n: num, folded: bool, added: num = nil, removed: num = nil) do
+    var parts: []view.part = [part(title), part("  {n}", "muted")]
+    counts(parts, added, removed)
+    rows.push(view.row{ id: "sec:{id}", head: true, parts: parts, folded: folded })
+end
+
+# a section of files, whose ids say the section and the path
+fun section(rows: []view.row, title: str, kind: str, of: []status.entry) do
+    if of.len == 0 do ret end
+    var t: []num = status.total(of)
+    heading(rows, kind, title, of.len, false, t[1], t[2])
+    for e in of do
+        var said: str = e.path
+        if e.from != "" do said = "{e.from} → {e.path}" end
+        var parts: []view.part = [part(said)]
+        if e.binary do parts.push(part("  binary", "muted")) end
+        or do counts(parts, e.added, e.removed) end
+        var r: view.row = view.row{ id: "{kind}:{e.path}", mark: e.letter, tone: tone(e.letter), parts: parts, depth: 1 }
+        if kind == "clash" do
+            r.mark = "!"
+            r.tone = "error"
+        end
+        rows.push(r)
+    end
+end
+
+# "↑2 ↓1", or ""
+fun far(ahead: num, behind: num) str do
+    var said: []str = []
+    if ahead > 0 do said.push("↑{ahead}") end
+    if behind > 0 do said.push("↓{behind}") end
+    ret text.join(said, " ")
+end
+
+# the rows of what git said
+fun rows_of(got: rec) []view.row do
+    var s: status.state = status.parse(got.status)
+    if got.unstaged != nil do status.tally(s.changed, status.counts(got.unstaged)) end
+    if got.staged != nil do status.tally(s.staged, status.counts(got.staged)) end
+    if not setting.get("untracked") do s.untracked = [] end
+    branch = s.branch
+    if s.detached do branch = "HEAD" end
+
+    var rows: []view.row  = []
+    var top:  []view.part = []
+    if s.detached do top.push(part("detached", "head")) end
+    or do top.push(part(s.branch, "head")) end
+    if s.upstream != "" do
+        top.push(part(" → "))
+        top.push(part(s.upstream, "remote"))
+    end
+    var away: str = far(s.ahead, s.behind)
+    if away != "" do top.push(part("  {away}", "muted")) end
+    rows.push(view.row{ id: "head", parts: top })
+
+    var recent: []log.commit = []
+    if got.recent != nil do recent = log.parse(got.recent) end
+    if recent.len > 0 do
+        var h: log.commit = recent[1]
+        rows.push(view.row{ id: "commit:{h.oid}", parts: [part(h.oid[..7], "muted"), part(" {h.subject}")] })
+    end
+    if got.tag != nil do
+        var t: refs.tag = refs.described(got.tag)
+        if t != nil do
+            var parts: []view.part = [part(t.name, "tag")]
+            if t.distance > 0 do parts.push(part("  +{t.distance}", "muted")) end
+            rows.push(view.row{ id: "tag:{t.name}", parts: parts })
+        end
+    end
+    if stopped != "" do
+        rows.push(view.row{ id: "stopped", mark: "!", tone: "warning", parts: [part("a {stopped} is stopped", "warning"), part("  continue, skip or abort", "muted")] })
+    end
+
+    section(rows, "Conflicts", "clash", s.conflicts)
+    section(rows, "Staged", "staged", s.staged)
+    section(rows, "Changes", "changed", s.changed)
+    section(rows, "Untracked", "new", s.untracked)
+
+    var stashes: []refs.stash = []
+    if got.stashes != nil do stashes = refs.stashes(got.stashes) end
+    if stashes.len > 0 do
+        heading(rows, "stashes", "Stashes", stashes.len, false)
+        for st in stashes do
+            rows.push(view.row{ id: "stash:{st.ref}", depth: 1, parts: [part(st.ref, "muted"), part(" {st.subject}")] })
+        end
+    end
+    var branches: []refs.branch = []
+    if got.branches != nil do
+        for b in refs.branches(got.branches) do
+            if not b.remote do branches.push(b) end
+        end
+    end
+    if branches.len > 0 do
+        heading(rows, "branches", "Branches", branches.len, true)
+        for b in branches do
+            var t: str = "ref"
+            if b.head do t = "head" end
+            var parts: []view.part = [part(b.name, t)]
+            var ab:    str         = far(b.ahead, b.behind)
+            if ab != "" do parts.push(part("  {ab}", "muted")) end
+            if b.gone do parts.push(part("  gone", "warning")) end
+            parts.push(part("  {b.subject}", "muted"))
+            rows.push(view.row{ id: "branch:{b.ref}", depth: 1, parts: parts })
+        end
+    end
+    if recent.len > 0 do
+        heading(rows, "recent", "Recent commits", recent.len, false)
+        for c in recent do
+            rows.push(view.row{ id: "commit:{c.oid}", depth: 1, parts: [part(c.oid[..7], "muted"), part(" {c.subject}")] })
+        end
+    end
+    var remotes: []refs.remote = []
+    if got.remotes != nil do remotes = refs.remotes(got.remotes) end
+    if remotes.len > 0 do
+        heading(rows, "remotes", "Remotes", remotes.len, true)
+        for r in remotes do
+            rows.push(view.row{ id: "remote:{r.name}", depth: 1, parts: [part(r.name), part("  {r.fetch}", "muted")] })
+        end
+    end
+    view.rows(PANEL, rows)
+
+    var n:     num = status.files(s)
+    var title: str = "Git"
+    if n > 0 do title = "Git {n}" end
+    view.title(PANEL, title)
+    var line: str = branch
+    if away != "" do line = "{branch} {away}" end
+    editor.status(line)
+    ret rows
+end
+
+# what is stopped, from the paths git gives its stops
+fun stops(out: str) str do
+    var paths: []str = text.split(text.trim(out), "\n")
+    for i, p in paths do
+        if i <= STOPS.len and file.size(p) != nil do ret STOP_NAMES[i] end
+    end
+    ret ""
+end
+
+fun refresh() do
+    if busy do
+        again = true
+        ret
+    end
+    busy = true
+    var paths: []str = ["rev-parse"]
+    for p in STOPS do
+        paths.push("--git-path")
+        paths.push(p)
+    end
+    var count: num = setting.get("recent")
+    git.gather({
+        status: ["status", "--porcelain=v2", "--branch", "--show-stash", "-z"],
+        unstaged: ["diff", "--numstat", "-z"],
+        staged: ["diff", "--cached", "--numstat", "-z", "-M"],
+        recent: ["log", "--topo-order", "--max-count={count}", "-z", "--format={log.FORMAT}", "HEAD", "--"],
+        tag: ["describe", "--tags", "--long", "HEAD"],
+        stashes: ["stash", "list", "-z", "--format={refs.STASH_FORMAT}"],
+        branches: ["for-each-ref", "--format={refs.BRANCH_FORMAT}", "refs/heads"],
+        remotes: ["remote", "-v"],
+        stops: paths
+    }, fun(got: rec) do
+        busy = false
+        if got.status == nil do
+            view.rows(PANEL, [])
+            view.title(PANEL, "Git")
+            editor.status("")
+        end
+        or do
+            if got.stops != nil do stopped = stops(got.stops) end
+            or do stopped = "" end
+            rows_of(got)
+        end
+        if again do
+            again = false
+            refresh()
+        end
+    end)
+end
+
+# the kind and the rest of the row the panel is on, as "staged" and a path
+fun parts_of(id: str) []str do
+    var at: num = text.find(id, ":")
+    if at == nil do ret [id, ""] end
+    ret [id[..at - 1], id[at + 1..]]
+end
+
+fun picked() []str do
+    ret parts_of(view.picked(PANEL))
+end
+
+fun stage() do
+    var r: []str = picked()
+    if r[1] == "changed" or r[1] == "new" or r[1] == "clash" do git.act(actions.command{ args: ["add", "--", r[2]] }) end
+    or r[1] == "sec" and (r[2] == "changed" or r[2] == "new") do
+        var all: []str = ["add", "--update", "--"]
+        if r[2] == "new" do all = ["add", "--", "."] end
+        git.act(actions.command{ args: all })
+    end
+end
+
+fun unstage() do
+    var r: []str = picked()
+    if r[1] == "staged" do git.act(actions.command{ args: ["restore", "--staged", "--", r[2]] }) end
+    or r[1] == "sec" and r[2] == "staged" do git.act(actions.command{ args: ["reset", "-q"] }) end
+end
+
+fun discard() do
+    var r: []str = picked()
+    if r[1] == "changed" do
+        editor.confirm("throw the changes to {r[2]} away?", fun() do git.act(actions.command{ args: ["restore", "--", r[2]] }) end)
+    end
+    or r[1] == "new" do
+        editor.confirm("delete the untracked file {r[2]}?", fun() do git.act(actions.command{ args: ["clean", "-f", "--", r[2]] }) end)
+    end
+end
+
+fun commit() do
+    editor.ask("Commit message", "", fun(message: str) do
+        git.act(actions.command{ args: ["commit", "-F", "-"], input: message }, "committed")
+    end, true)
+end
+
+fun amend() do
+    git.look(["log", "-1", "--format=%B"], fun(code: num, out: str, said: str) do
+        if code != 0 do
+            editor.warn(text.trim(said))
+            ret
+        end
+        editor.ask("Amend the last commit", text.trim(out), fun(message: str) do
+            git.act(actions.command{ args: ["commit", "--amend", "-F", "-"], input: message }, "amended")
+        end, true)
+    end)
+end
+
+fun switch() do
+    git.look(["for-each-ref", "--format=%(refname:short)", "refs/heads"], fun(code: num, out: str, said: str) do
+        var items: []editor.item = []
+        for b in text.split(out, "\n") do
+            if b != "" and b != branch do items.push(editor.item{ id: b, label: b }) end
+        end
+        editor.pick("Switch to branch", items, fun(to: str) do
+            git.act(actions.checkout_branch(to), "on {to}")
+        end)
+    end)
+end
+
+fun create() do
+    editor.ask("New branch", "", fun(name: str) do
+        git.act(actions.command{ args: ["switch", "--create", name], problem: actions.bad_name(name) }, "on {name}")
+    end)
+end
+
+# go on with what is stopped, skip the commit it stopped on, or give it up
+fun go_on(how: str) do
+    if stopped == "" do
+        editor.warn("nothing is stopped")
+        ret
+    end
+    var what: str = stopped
+    if how == "abort" do
+        editor.confirm("give the {what} up?", fun() do git.act(actions.go_on(what, how), "the {what} is given up") end)
+        ret
+    end
+    git.act(actions.go_on(what, how))
+end
+
+# show what a row is: a file's changes, a stash, or a commit or branch in the graph
+fun open(id: str) do
+    var r: []str = parts_of(id)
+    if r[1] == "staged" or r[1] == "changed" or r[1] == "clash" do pages.show_file(r[1], r[2]) end
+    or r[1] == "new" do editor.open(r[2]) end
+    or r[1] == "stash" do pages.show_stash(r[2]) end
+    or r[1] == "commit" do graph.open_at(r[2], "") end
+    or r[1] == "branch" do graph.open_at("", r[2]) end
+    or r[1] == "tag" do graph.open_at("", "refs/tags/{r[2]}") end
+    or r[1] == "head" do graph.open_at("", "HEAD") end
+end
+
+fun file_open() do
+    var r: []str = picked()
+    if r[1] == "staged" or r[1] == "changed" or r[1] == "clash" or r[1] == "new" do editor.open(r[2]) end
+end
+
+fun setup() do
+    view.add(view.spec{
+        name: PANEL,
+        title: "Git",
+        side: "left",
+        empty: "nothing to show: the folder is in no git repository",
+        pick: open
+    })
+    var keys: []command.spec = [
+        command.spec{ name: "git.show", title: "Git: Show the Panel", keys: "ctrl+shift+g", run: fun() do
+            view.show(PANEL)
+            refresh()
+        end },
+        command.spec{ name: "git.graph", title: "Git: Graph", keys: "g", at: PANEL, hint: "graph", run: fun() do graph.open_at("", "HEAD") end },
+        command.spec{ name: "git.refresh", title: "Git: Read the Status Again", keys: "shift+r", at: PANEL, hint: "refresh", run: fun() do git.changed() end },
+        command.spec{ name: "git.stage", title: "Git: Stage", keys: "s", at: PANEL, hint: "stage", run: stage },
+        command.spec{ name: "git.unstage", title: "Git: Unstage", keys: "u", at: PANEL, hint: "unstage", run: unstage },
+        command.spec{ name: "git.stage_all", title: "Git: Stage Everything", keys: "a", at: PANEL, hint: "stage all", run: fun() do git.act(actions.command{ args: ["add", "-A"] }) end },
+        command.spec{ name: "git.unstage_all", title: "Git: Unstage Everything", keys: "shift+u", at: PANEL, hint: "unstage all", run: fun() do git.act(actions.command{ args: ["reset", "-q"] }) end },
+        command.spec{ name: "git.discard", title: "Git: Throw the File's Changes Away", keys: "d", at: PANEL, hint: "discard", run: discard },
+        command.spec{ name: "git.commit", title: "Git: Commit What Is Staged", keys: "c", at: PANEL, hint: "commit", run: commit },
+        command.spec{ name: "git.amend", title: "Git: Amend the Last Commit", keys: "shift+a", at: PANEL, hint: "amend", run: amend },
+        command.spec{ name: "git.file", title: "Git: Open the File", keys: "o", at: PANEL, hint: "open", run: file_open },
+        command.spec{ name: "git.switch", title: "Git: Switch Branch", keys: "b", at: PANEL, hint: "branch", run: switch },
+        command.spec{ name: "git.branch", title: "Git: New Branch", keys: "n", at: PANEL, hint: "new branch", run: create },
+        command.spec{ name: "git.push", title: "Git: Push", keys: "shift+p", at: PANEL, hint: "push", run: fun() do git.act(actions.command{ args: ["push"] }, "pushed") end },
+        command.spec{ name: "git.pull", title: "Git: Pull", keys: "shift+l", at: PANEL, hint: "pull", run: fun() do git.act(actions.command{ args: ["pull", "--ff-only"] }, "pulled") end },
+        command.spec{ name: "git.fetch", title: "Git: Fetch", keys: "f", at: PANEL, hint: "fetch", run: fun() do git.act(actions.command{ args: ["fetch", "--prune"] }, "fetched") end },
+        command.spec{ name: "git.continue", title: "Git: Continue What Is Stopped", keys: "shift+c", at: PANEL, hint: "continue", run: fun() do go_on("continue") end },
+        command.spec{ name: "git.skip", title: "Git: Skip the Commit It Stopped On", keys: "shift+s", at: PANEL, hint: "skip", run: fun() do go_on("skip") end },
+        command.spec{ name: "git.abort", title: "Git: Give Up What Is Stopped", keys: "shift+x", at: PANEL, hint: "abort", run: fun() do go_on("abort") end }
+    ]
+    for k in keys do command.add(k) end
+    git.on_change(refresh)
+end

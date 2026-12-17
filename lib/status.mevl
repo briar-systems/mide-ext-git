@@ -1,0 +1,179 @@
+# what `git status --porcelain=v2 --branch --show-stash -z` and `git diff --numstat -z` say
+
+use lib.fields
+use std.text
+
+# a file git reports, in one of the sections
+def entry as {
+    path:   str
+    from:   str  # the path it had before a rename or copy, else ""
+    letter: str  # what happened to it in its section: M A D R C T, ? untracked, or the
+    # two letters of a conflict as "UU"
+    score:   num        # how alike a rename or copy is, in percent
+    added:   num = nil  # lines added, nil until counted or for a binary file
+    removed: num = nil  # lines removed
+    binary:  bool
+}
+
+# a folder's status
+def state as {
+    oid:       str  # the HEAD commit, "" before the first commit
+    branch:    str  # the branch HEAD is on, "" when detached
+    detached:  bool
+    upstream:  str  # what the branch follows, "" for nothing
+    ahead:     num
+    behind:    num
+    stashes:   num
+    conflicts: []entry
+    staged:    []entry
+    changed:   []entry
+    untracked: []entry
+    ignored:   []entry
+}
+
+# the lines one file's count of a numstat holds
+def count as {
+    path:    str
+    from:    str
+    added:   num = nil
+    removed: num = nil
+    binary:  bool
+}
+
+fun header(s: state, line: str) do
+    var f: []str = fields.cut(line, 3)
+    if f.len < 3 do ret end
+    var key:   str = f[2]
+    var value: str = f[3]
+    if key == "branch.oid" do
+        if value != "(initial)" do s.oid = value end
+    end
+    or key == "branch.head" do
+        if value == "(detached)" do s.detached = true end
+        or do s.branch = value end
+    end
+    or key == "branch.upstream" do
+        s.upstream = value
+    end
+    or key == "branch.ab" do
+        var ab: []str = text.split(value, " ")
+        s.ahead  = fields.whole(ab[1][2..])
+        s.behind = fields.whole(ab[2][2..])
+    end
+    or key == "stash" do
+        s.stashes = fields.whole(value)
+    end
+end
+
+# put an ordinary or renamed record's file in the sections its two letters name
+fun place(s: state, xy: str, path: str, from: str, score: num) do
+    var x: str = xy[1]
+    var y: str = xy[2]
+    if x != "." do s.staged.push(entry{ path: path, from: from, letter: x, score: score }) end
+    if y != "." do s.changed.push(entry{ path: path, letter: y }) end
+end
+
+# read a status written with -z
+fun parse(out: str) state do
+    var s:    state = state{}
+    var recs: []str = fields.nul(out)
+    var i:    num   = 1
+    for i <= recs.len do
+        var r: str = recs[i]
+        i = i + 1
+        if r == "" do cnt end
+        var kind: str = r[1]
+        if kind == "#" do
+            header(s, r)
+        end
+        or kind == "1" do
+            var f: []str = fields.cut(r, 9)
+            place(s, f[2], f[9], "", 0)
+        end
+        or kind == "2" do
+            var f:    []str = fields.cut(r, 10)
+            var from: str   = ""
+            if i <= recs.len do
+                from = recs[i]
+                i    = i + 1
+            end
+            place(s, f[2], f[10], from, fields.whole(f[9][2..]))
+        end
+        or kind == "u" do
+            var f: []str = fields.cut(r, 11)
+            s.conflicts.push(entry{ path: f[11], letter: f[2] })
+        end
+        or kind == "?" do
+            s.untracked.push(entry{ path: r[3..], letter: "?" })
+        end
+        or kind == "!" do
+            s.ignored.push(entry{ path: r[3..], letter: "!" })
+        end
+    end
+    ret s
+end
+
+# read `git diff --numstat -z`: one count a file, a rename's two paths after its numbers
+fun counts(out: str) []count do
+    var all:  []count = []
+    var recs: []str   = fields.nul(out)
+    var i:    num     = 1
+    for i <= recs.len do
+        var f: []str = text.split(recs[i], "\t")
+        i = i + 1
+        if f.len < 3 do cnt end
+        var c: count = count{ path: f[3] }
+        if f[1] == "-" do c.binary = true end
+        or do
+            c.added   = fields.whole(f[1])
+            c.removed = fields.whole(f[2])
+        end
+        if c.path == "" and i + 1 <= recs.len do
+            c.from = recs[i]
+            c.path = recs[i + 1]
+            i      = i + 2
+        end
+        all.push(c)
+    end
+    ret all
+end
+
+# give entries the counts of the files they name
+fun tally(entries: []entry, of: []count) do
+    var by: rec = {}
+    for c in of do by[c.path] = c end
+    for e in entries do
+        var c: any = by[e.path]
+        if c == nil do cnt end
+        var n: count = c
+        e.added   = n.added
+        e.removed = n.removed
+        e.binary  = n.binary
+    end
+end
+
+# the lines a section adds and removes, as [added, removed]
+fun total(entries: []entry) []num do
+    var added:   num = 0
+    var removed: num = 0
+    for e in entries do
+        if e.added != nil do added = added + e.added end
+        if e.removed != nil do removed = removed + e.removed end
+    end
+    ret [added, removed]
+end
+
+# every file the status names, once each
+fun files(s: state) num do
+    var seen: rec = {}
+    var n:    num = 0
+    for list in [s.conflicts, s.staged, s.changed, s.untracked] do
+        for e in list as []entry do
+            if seen[e.path] == nil do
+                seen[e.path] = true
+                n            = n + 1
+            end
+        end
+    end
+    ret n
+end

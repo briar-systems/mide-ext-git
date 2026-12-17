@@ -1,0 +1,21 @@
+# a file's changes in a page, whose hunks are staged, unstaged and thrown away by the line
+# the cursor is on, and a stash's page with what is done with it
+run git.show
+choose git.changes changed:nums.txt
+# on a file's head there is no hunk
+run git.hunk_stage
+# the second hunk is staged alone, and the first thrown away
+cursor git.diff 17
+run git.hunk_stage
+cursor git.diff 8
+run git.hunk_discard
+answer
+run git.hunk_unstage
+choose git.changes "staged:new name.txt"
+cursor git.diff 7
+run git.hunk_unstage
+run git.hunk_stage
+choose git.changes "stash:stash@{0}"
+run git.stash_apply
+run git.stash_pop
+run git.stash_drop

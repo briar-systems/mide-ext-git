@@ -1,0 +1,95 @@
+# written by test/steps/make.sh from hunks.steps
+
+program git -c core.quotepath=false --no-optional-locks describe --tags --long HEAD
+out "v0.2-0-gfaef10d\n"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks diff --cached --numstat -z -M
+out "0\t0\t\0old.txt\0new name.txt\0"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks diff --numstat -z
+out "2\t2\tnums.txt\0"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads
+out "refs/heads/feat\00b476490acfab76989b93e16a8667c0c3262d76c\0 \0refs/remotes/origin/feat\0origin\0refs/heads/feat\0\01700000180\0feat: two\nrefs/heads/main\0faef10db962a7e392a6be49a32cf95b799b68972\0*\0refs/remotes/origin/main\0origin\0refs/heads/main\0ahead 7\01700000540\0main: r3\nrefs/heads/side\05b2f46955cd59cb4d4164d5c9ea6b73dfe17df0c\0 \0\0\0\0\01700000360\0side: s\n"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks log --topo-order --max-count=10 -z --format=%H%x00%P%x00%D%x00%an%x00%ae%x00%at%x00%s HEAD --
+out "faef10db962a7e392a6be49a32cf95b799b68972\0406b39623d65ce57a5a72c75af2cf40d89b624d9\0HEAD -> main, tag: v0.2\0Ada\0ada@example.com\01700000540\0main: r3\0406b39623d65ce57a5a72c75af2cf40d89b624d9\05760989d3accab5a5063dad2d67f9e25e912f510\0\0Ada\0ada@example.com\01700000480\0main: r2\05760989d3accab5a5063dad2d67f9e25e912f510\02f338a0dde546bd26bc4bea753424ae0c155d5c4\0\0Ada\0ada@example.com\01700000420\0main: r1\02f338a0dde546bd26bc4bea753424ae0c155d5c4\062b15a091d15a0aebafecb18d8f6326514f2007c 0b476490acfab76989b93e16a8667c0c3262d76c\0\0Ada\0ada@example.com\01700000300\0Merge feat\00b476490acfab76989b93e16a8667c0c3262d76c\0c44df10cc03d0a5573feba1689f7827e0aec02e8\0origin/feat, feat\0Ada\0ada@example.com\01700000180\0feat: two\0c44df10cc03d0a5573feba1689f7827e0aec02e8\07cdabd710e87110d076501311f2080d85cd7c50e\0\0Ada\0ada@example.com\01700000120\0feat: one\062b15a091d15a0aebafecb18d8f6326514f2007c\07cdabd710e87110d076501311f2080d85cd7c50e\0\0Ada\0ada@example.com\01700000240\0main: five\07cdabd710e87110d076501311f2080d85cd7c50e\0\0tag: v0.1, origin/main\0Ada\0ada@example.com\01700000060\0base: numbers and a\0"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks remote -v
+out "origin\t../far.git (fetch)\norigin\t../far.git (push)\n"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks rev-parse --git-path rebase-merge/head-name --git-path rebase-apply/head-name --git-path MERGE_HEAD --git-path CHERRY_PICK_HEAD --git-path REVERT_HEAD
+out ".git/rebase-merge/head-name\n.git/rebase-apply/head-name\n.git/MERGE_HEAD\n.git/CHERRY_PICK_HEAD\n.git/REVERT_HEAD\n"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks stash list -z --format=%gd%x00%H%x00%at%x00%gs
+out "stash@{0}\0e589d88704b74cb15518bd6be878fcdb3580b5e4\01700000660\0WIP on main: faef10d main: r3\0"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks status --porcelain=v2 --branch --show-stash -z
+out "# branch.oid faef10db962a7e392a6be49a32cf95b799b68972\0# branch.head main\0# branch.upstream origin/main\0# branch.ab +7 -0\0# stash 1\02 R. N... 100644 100644 100644 13e7564ea0c889e81bcba6f8e496b2a74cdb32fa 13e7564ea0c889e81bcba6f8e496b2a74cdb32fa R100 new name.txt\0old.txt\01 .M N... 100644 100644 100644 a86ab4f32d64b7df4b046c93b407da0a136874e7 a86ab4f32d64b7df4b046c93b407da0a136874e7 nums.txt\0? new file.txt\0"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks diff -- nums.txt
+out "diff --git a/nums.txt b/nums.txt\nindex a86ab4f..91f024d 100644\n--- a/nums.txt\n+++ b/nums.txt\n@@ -1,6 +1,6 @@\n 1\n 2\n-3\n+three\n 4\n five\n 6\n@@ -24,7 +24,7 @@ five\n 24\n 25\n 26\n-27\n+twenty-seven\n 28\n 29\n 30\n"
+code 0
+
+program git -c core.quotepath=false apply --cached -
+out ""
+code 0
+
+program git -c core.quotepath=false apply --reverse -
+out ""
+code 0
+
+program git -c core.quotepath=false --no-optional-locks diff --cached -- "new name.txt"
+out "diff --git a/new name.txt b/new name.txt\nnew file mode 100644\nindex 0000000..13e7564\n--- /dev/null\n+++ b/new name.txt\t\n@@ -0,0 +1 @@\n+o\n"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks rev-parse --verify --quiet stash@{0}
+out "e589d88704b74cb15518bd6be878fcdb3580b5e4\n"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks stash show --patch --include-untracked stash@{0}
+out "diff --git a/a.txt b/a.txt\nindex 94162c7..589fc73 100644\n--- a/a.txt\n+++ b/a.txt\n@@ -1,2 +1 @@\n-hello\n-f1\n+stash\n"
+code 0
+
+program git -c core.quotepath=false apply --cached --reverse -
+out ""
+code 0
+
+program git -c core.quotepath=false stash apply stash@{0}
+out ""
+code 0
+
+program git -c core.quotepath=false stash pop stash@{0}
+out ""
+code 0
+
+# a file's changes in a page, whose hunks are staged, unstaged and thrown away by the line
+# the cursor is on, and a stash's page with what is done with it
+run git.show
+choose git.changes changed:nums.txt
+# on a file's head there is no hunk
+run git.hunk_stage
+# the second hunk is staged alone, and the first thrown away
+cursor git.diff 17
+run git.hunk_stage
+cursor git.diff 8
+run git.hunk_discard
+answer
+run git.hunk_unstage
+choose git.changes "staged:new name.txt"
+cursor git.diff 7
+run git.hunk_unstage
+run git.hunk_stage
+choose git.changes "stash:stash@{0}"
+run git.stash_apply
+run git.stash_pop
+run git.stash_drop

@@ -1,0 +1,215 @@
+# the git command lines of every action on a commit, a branch, a stash or a hunk
+#
+# each gives git's arguments, what it reads on its input, and the environment it needs, or
+# the problem that keeps it from running. a name or hash that could be read as an option
+# never reaches git.
+
+use lib.refs
+use std.text
+
+# a git command to run
+def command as {
+    args:    []str
+    input:   str
+    env:     rec
+    problem: str
+}
+
+var RESETS: []str = ["soft", "mixed", "hard"]
+
+fun refused(why: str) command do
+    ret command{ problem: why }
+end
+
+fun plain(args: []str, input: str = "") command do
+    ret command{ args: args, input: input }
+end
+
+# why text cannot name a branch or a tag, or ""
+fun bad_name(name: str) str do
+    if name == "" do ret "a name is needed" end
+    if text.starts(name, "-") do ret "{name} starts with a dash" end
+    if text.ends(name, "/") or text.ends(name, ".") or text.ends(name, ".lock") do ret "{name} cannot end so" end
+    if text.find(name, "..") != nil or text.find(name, "@\{") != nil or text.find(name, "//") != nil do ret "{name} holds what a name cannot" end
+    if text.starts(name, "/") or name == "@" do ret "{name} is no name" end
+    for i in 1..name.len do
+        var b: num = text.byte(name, i)
+        if b <= 32 or b == 127 do ret "{name} holds a space or a control" end
+        var c: str = name[i]
+        if c == "~" or c == "^" or c == ":" or c == "?" or c == "*" or c == "[" or c == "\\" do
+            ret "{name} holds {c}"
+        end
+    end
+    ret ""
+end
+
+# why text is no commit's hash, or ""
+fun bad_oid(oid: str) str do
+    if oid.len < 4 do ret "{oid} is no commit" end
+    for i in 1..oid.len do
+        var b: num = text.byte(oid, i)
+        if not ((b >= 48 and b <= 57) or (b >= 97 and b <= 102)) do ret "{oid} is no commit" end
+    end
+    ret ""
+end
+
+# check names, then run
+fun named(args: []str, names: []str, oids: []str, input: str = "") command do
+    for n in names do
+        var why: str = bad_name(n)
+        if why != "" do ret refused(why) end
+    end
+    for o in oids do
+        var why: str = bad_oid(o)
+        if why != "" do ret refused(why) end
+    end
+    ret plain(args, input)
+end
+
+fun checkout_commit(oid: str) command do
+    ret named(["switch", "--detach", oid], [], [oid])
+end
+
+fun checkout_branch(name: str) command do
+    ret named(["switch", name], [name], [])
+end
+
+# a remote's branch is checked out as a local branch that follows it
+fun checkout_remote(remote_branch: str, local: str) command do
+    ret named(["switch", "--track", "--create", local, remote_branch], [remote_branch, local], [])
+end
+
+fun branch_here(name: str, oid: str) command do
+    ret named(["branch", name, oid], [name], [oid])
+end
+
+# a merge is taken as the change from its first parent
+fun cherry_pick(oid: str, merged: bool) command do
+    var a: []str = ["cherry-pick"]
+    if merged do
+        a.push("--mainline")
+        a.push("1")
+    end
+    a.push(oid)
+    ret named(a, [], [oid])
+end
+
+fun revert(oid: str, merged: bool) command do
+    var a: []str = ["revert", "--no-edit"]
+    if merged do
+        a.push("--mainline")
+        a.push("1")
+    end
+    a.push(oid)
+    ret named(a, [], [oid])
+end
+
+# mode is soft, mixed or hard
+fun reset(mode: str, oid: str) command do
+    var known: bool = false
+    for m in RESETS do
+        if m == mode do known = true end
+    end
+    if not known do ret refused("{mode} is no kind of reset") end
+    ret named(["reset", "--{mode}", oid], [], [oid])
+end
+
+# a tag with a message is annotated, and the message is read whole from the input
+fun tag(name: str, oid: str, message: str = "") command do
+    if text.trim(message) == "" do ret named(["tag", name, oid], [name], [oid]) end
+    ret named(["tag", "--annotate", "--file=-", name, oid], [name], [oid], message)
+end
+
+fun merge(branch: str) command do
+    ret named(["merge", "--no-edit", branch], [branch], [])
+end
+
+fun rebase_onto(branch: str) command do
+    ret named(["rebase", branch], [branch], [])
+end
+
+# the remote a remote branch's name starts with, the longest that fits, or nil
+fun remote_of(name: str, remotes: []refs.remote) refs.remote do
+    var best: refs.remote = nil
+    for r in remotes do
+        if text.starts(name, r.name + "/") and (best == nil or r.name.len > best.name.len) do best = r end
+    end
+    ret best
+end
+
+# a local branch is deleted when merged, or whatever it holds when forced. a remote's branch
+# is deleted on the remote
+fun delete_branch(b: refs.branch, force: bool, remotes: []refs.remote) command do
+    if b.head do ret refused("{b.name} is checked out") end
+    if b.remote do
+        var r: refs.remote = remote_of(b.name, remotes)
+        if r == nil do ret refused("no remote holds {b.name}") end
+        var on: str = b.name[r.name.len + 2..]
+        ret named(["push", r.name, "--delete", on], [r.name, on], [])
+    end
+    var a: []str = ["branch", "--delete"]
+    if force do a.push("--force") end
+    a.push(b.name)
+    ret named(a, [b.name], [])
+end
+
+# a branch goes to what it follows, or to remote when it follows nothing, and then follows it
+fun push(b: refs.branch, remote: str) command do
+    if b.remote do ret refused("{b.name} is a remote's") end
+    if b.upstream != "" and b.far != "" and b.far_ref != "" do
+        ret named(["push", b.far, "{b.ref}:{b.far_ref}"], [b.far, b.name], [])
+    end
+    if remote == "" do ret refused("there is no remote to push {b.name} to") end
+    ret named(["push", "--set-upstream", remote, b.name], [remote, b.name], [])
+end
+
+# a branch takes what its upstream has, only when that is ahead of it. the branch checked out
+# is pulled, and another is fetched into
+fun pull(b: refs.branch) command do
+    if b.remote do ret refused("{b.name} is a remote's") end
+    if b.upstream == "" or b.far == "" or b.far_ref == "" do ret refused("{b.name} follows nothing") end
+    if b.head do ret named(["pull", "--ff-only", b.far, b.far_ref], [b.far, b.name], []) end
+    ret named(["fetch", b.far, "{b.far_ref}:{b.ref}"], [b.far, b.name], [])
+end
+
+# why text is no stash, or ""
+fun bad_stash(ref: str) str do
+    if not text.starts(ref, "stash@\{") or not text.ends(ref, "}") or ref.len < 9 do ret "{ref} is no stash" end
+    for i in 8..ref.len - 1 do
+        var b: num = text.byte(ref, i)
+        if b < 48 or b > 57 do ret "{ref} is no stash" end
+    end
+    ret ""
+end
+
+# what is done with a stash: apply, pop or drop
+fun stash(what: str, ref: str) command do
+    if what != "apply" and what != "pop" and what != "drop" do ret refused("{what} is nothing done with a stash") end
+    var why: str = bad_stash(ref)
+    if why != "" do ret refused(why) end
+    ret plain(["stash", what, ref])
+end
+
+# a hunk's patch staged, unstaged from the index, or thrown away from the folder
+fun stage_hunk(patch: str) command do
+    ret plain(["apply", "--cached", "-"], patch)
+end
+
+fun unstage_hunk(patch: str) command do
+    ret plain(["apply", "--cached", "--reverse", "-"], patch)
+end
+
+fun discard_hunk(patch: str) command do
+    ret plain(["apply", "--reverse", "-"], patch)
+end
+
+# a rebase or merge stopped on a conflict goes on, skips the commit, or is given up. going on
+# keeps each message as it is, with no editor
+fun go_on(what: str, how: str) command do
+    if what != "rebase" and what != "merge" and what != "cherry-pick" and what != "revert" do ret refused("{what} is nothing that stops") end
+    if how != "continue" and how != "skip" and how != "abort" do ret refused("{how} is nothing done with a {what}") end
+    if what == "merge" and how == "skip" do ret refused("a merge cannot skip") end
+    var c: command = plain(["-c", "core.editor=true", what, "--{how}"])
+    c.env = { GIT_EDITOR: "true" }
+    ret c
+end

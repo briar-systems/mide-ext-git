@@ -1,0 +1,80 @@
+# running git: a look that reads, an act that changes, and the views told when it has
+#
+# every git command is run apart from the editor and its answer taken when it ends, so
+# nothing here waits.
+
+use lib.actions
+use mide.editor
+use mide.process
+use std.text
+
+# what is told once an act has run, so every view reads git again
+var listeners: []fun() = []
+
+# be told when an act has changed something
+fun on_change(then: fun()) do
+    listeners.push(then)
+end
+
+fun changed() do
+    for f in listeners do f() end
+end
+
+# git in the folder, run and give what it wrote to a function
+fun call(args: []str, then: fun(num, str, str), input: str = "", env: rec = nil) do
+    var line: []str = ["git", "-c", "core.quotepath=false"]
+    for a in args do line.push(a) end
+    var s: process.spec = process.spec{ run: line, input: input, done: then }
+    if env != nil do s.env = env end
+    process.run(s)
+end
+
+# read the folder's state with git, which then neither writes the index nor takes its lock,
+# so a git command run beside the editor never finds the lock held by a look
+fun look(args: []str, then: fun(num, str, str)) do
+    var line: []str = ["--no-optional-locks"]
+    for a in args do line.push(a) end
+    call(line, then)
+end
+
+# run looks side by side, and hand what each wrote, by its name, once all have ended. a
+# look that failed gives nil
+fun gather(looks: rec, then: fun(rec)) do
+    var got:  rec = {}
+    var left: num = 0
+    for _ in looks do left = left + 1 end
+    if left == 0 do
+        then(got)
+        ret
+    end
+    for name, given in looks do
+        # an array written in a record is a []any, whose words are texts
+        var args: []str = []
+        for w in given as []any do args.push(w) end
+        look(args, fun(code: num, out: str, said: str) do
+            if code == 0 do got[name] = out end
+            left = left - 1
+            if left == 0 do then(got) end
+        end)
+    end
+end
+
+# run a command that changes something, say what went wrong or good, and tell the views
+fun act(c: actions.command, good: str = "", after: fun(num) = nil) do
+    if c.problem != "" do
+        editor.warn(c.problem)
+        ret
+    end
+    call(c.args, fun(code: num, out: str, said: str) do
+        if code != 0 do
+            var why: str = text.trim(said)
+            if why == "" do why = text.trim(out) end
+            editor.warn(why)
+        end
+        or good != "" do
+            editor.say(good)
+        end
+        if after != nil do after(code) end
+        changed()
+    end, c.input, c.env)
+end

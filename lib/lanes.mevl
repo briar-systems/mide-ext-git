@@ -1,0 +1,218 @@
+# the lanes of a commit graph: where each commit stands and the lines between them
+#
+# commits come children first, as --topo-order gives them. a lane holds the commit it waits
+# for, and a commit takes the leftmost lane that waits for it, or the first free lane. the
+# other lanes waiting for it end in it. its first parent goes on down its lane, even when
+# another lane waits for that parent too, so the two meet at the parent. each further parent
+# joins the lane already waiting for it, or opens the first free lane. lanes never move
+# sideways, so a line keeps its lane and its color from top to bottom.
+#
+# a row is drawn two cells a lane: the lane's own, then a gap a line may cross.
+
+# a cell of a row and the lane it is colored as, 0 for none
+def cell as {
+    glyph: str
+    lane:  num
+}
+
+# where a line from the commit goes: "keep" on down its own lane, "join" a lane waiting for
+# the parent already, "open" a lane that was free, which may be one that ended in the commit
+def link as {
+    parent: str
+    lane:   num
+    kind:   str
+}
+
+# a commit's row
+def row as {
+    oid:    str
+    lane:   num  # the lane of the commit
+    cells:  []cell
+    before: []str  # what each lane waited for above the row, "" for a free lane
+    after:  []str  # and below it
+    ends:   []num  # the lanes that end in the commit
+    links:  []link
+}
+
+var NODE: str = "●"
+
+# a lane cell's glyph from the sides it reaches
+fun glyph(up: bool, down: bool, left: bool, right: bool) str do
+    if up and down do
+        if left and right do ret "┼" end
+        if left do ret "┤" end
+        if right do ret "├" end
+        ret "│"
+    end
+    if up do
+        if left and right do ret "┴" end
+        if left do ret "╯" end
+        if right do ret "╰" end
+        ret "╵"
+    end
+    if down do
+        if left and right do ret "┬" end
+        if left do ret "╮" end
+        if right do ret "╭" end
+        ret "╷"
+    end
+    if left or right do ret "─" end
+    ret " "
+end
+
+# the first lane holding a commit, or nil
+fun holding(lanes: []str, oid: str) num do
+    for j, w in lanes do
+        if w == oid do ret j end
+    end
+    ret nil
+end
+
+# the first free lane, opening one past the end when none is
+fun free(lanes: []str) num do
+    for j, w in lanes do
+        if w == "" do ret j end
+    end
+    lanes.push("")
+    ret lanes.len
+end
+
+fun trimmed(lanes: []str) []str do
+    var out: []str = lanes[..]
+    for out.len > 0 and out[out.len] == "" do out.pop() end
+    ret out
+end
+
+# lay out commits given as their ids and each one's parents, in the order they are listed
+fun layout(oids: []str, parents: [][]str) []row do
+    var rows:  []row = []
+    var lanes: []str = []
+    for i, oid in oids do
+        var r:  row = row{ oid: oid, before: trimmed(lanes) }
+        var at: num = holding(lanes, oid)
+        if at == nil do at = free(lanes) end
+        r.lane = at
+        for j, w in lanes do
+            if w == oid and j != at do
+                r.ends.push(j)
+                lanes[j] = ""
+            end
+        end
+        lanes[at] = ""
+        var seen: rec = {}
+        for n, p in parents[i] do
+            if seen[p] != nil do cnt end
+            seen[p] = true
+            var k: num = holding(lanes, p)
+            if n == 1 do
+                lanes[at] = p
+                r.links.push(link{ parent: p, lane: at, kind: "keep" })
+            end
+            or k != nil do
+                r.links.push(link{ parent: p, lane: k, kind: "join" })
+            end
+            or do
+                var m: num = free(lanes)
+                lanes[m] = p
+                r.links.push(link{ parent: p, lane: m, kind: "open" })
+            end
+        end
+        lanes   = trimmed(lanes)
+        r.after = lanes[..]
+        r.cells = draw(r)
+        rows.push(r)
+    end
+    ret rows
+end
+
+# the lane a list of strings has at j, "" past its end
+fun lane_of(lanes: []str, j: num) str do
+    if j > lanes.len do ret "" end
+    ret lanes[j]
+end
+
+# the cells of a row
+fun draw(r: row) []cell do
+    var width: num = r.lane
+    if r.before.len > width do width = r.before.len end
+    if r.after.len > width do width = r.after.len end
+    # the lanes a line from the commit reaches, other than its own
+    var targets: []num = []
+    for j in r.ends do targets.push(j) end
+    for l in r.links do
+        if l.lane != r.lane do targets.push(l.lane) end
+    end
+    for t in targets do
+        if t > width do width = t end
+    end
+    # how far the lines reach on each side
+    var low:  num = r.lane
+    var high: num = r.lane
+    for t in targets do
+        if t < low do low = t end
+        if t > high do high = t end
+    end
+    var target: rec = {}
+    for t in targets do target[t] = true end
+
+    var cells: []cell = []
+    for j in 1..width do
+        if j == r.lane do
+            cells.push(cell{ glyph: NODE, lane: j })
+        end
+        or do
+            var up:    bool = lane_of(r.before, j) != ""
+            var down:  bool = lane_of(r.after, j) != ""
+            var left:  bool = false
+            var right: bool = false
+            if j > r.lane and j <= high do
+                left  = true
+                right = j < high
+            end
+            if j < r.lane and j >= low do
+                right = true
+                left  = j > low
+            end
+            var g:     str = glyph(up, down, left, right)
+            var color: num = j
+            if g == " " do color = 0 end
+            if g == "─" do color = beyond(j, r.lane, target, width) end
+            cells.push(cell{ glyph: g, lane: color })
+        end
+        if j < width do
+            # the gap to the right of lane j is crossed when a line runs over it
+            if (j >= r.lane and j < high) or (j < r.lane and j >= low) do
+                cells.push(cell{ glyph: "─", lane: beyond(j, r.lane, target, width) })
+            end
+            or do
+                cells.push(cell{ glyph: " ", lane: 0 })
+            end
+        end
+    end
+    ret cells
+end
+
+# the color of a crossing right of lane j: the nearest lane past it, away from the commit,
+# that a line from the commit ends at
+fun beyond(j: num, from: num, target: rec, width: num) num do
+    if j >= from do
+        for t in j + 1..width do
+            if target[t] != nil do ret t end
+        end
+    end
+    or do
+        var t: num = j
+        for t >= 1 do
+            if target[t] != nil do ret t end
+            t = t - 1
+        end
+    end
+    ret from
+end
+
+# a row's glyphs as one text
+fun line(r: row) str do
+    var out: str = ""
+    for c in r.cells do out = out + c.glyph end
+    ret out
+end

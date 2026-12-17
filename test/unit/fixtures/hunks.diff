@@ -1,0 +1,34 @@
+diff --git a/blob.bin b/blob.bin
+index bdc955b..8835708 100644
+Binary files a/blob.bin and b/blob.bin differ
+diff --git a/tail.txt b/tail.txt
+index 0a207c0..817f660 100644
+--- a/tail.txt
++++ b/tail.txt
+@@ -1,2 +1,2 @@
+ a
+-b
+\ No newline at end of file
++c
+\ No newline at end of file
+diff --git a/two.txt b/two.txt
+index e8823e1..22ada62 100644
+--- a/two.txt
++++ b/two.txt
+@@ -1,6 +1,6 @@
+ 1
+ 2
+-3
++three
+ 4
+ 5
+ 6
+@@ -24,7 +24,7 @@
+ 24
+ 25
+ 26
+-27
++twenty-seven
+ 28
+ 29
+ 30

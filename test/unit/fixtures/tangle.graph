@@ -1,0 +1,24 @@
+* t1
+| * s1
+|/  
+| * r1
+|/  
+| * main takes lone
+|/| 
+| * lone2
+| * lone1
+*   main takes p
+|\  
+| | *   q takes p
+| | |\  
+| | |/  
+| |/|   
+| * | p takes q
+| |\| 
+| | * q1
+| |/  
+|/|   
+* | m1
+| * p1
+|/  
+* base

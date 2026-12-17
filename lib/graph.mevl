@@ -1,0 +1,685 @@
+# Git: Graph, a tab: the lanes of every branch, remote and tag, or of HEAD alone, with each
+# commit's message, labels, author, date and hash in columns, and beside it the detail of
+# the commit or label the cursor is on, with buttons for what is done with it
+
+use lib.actions
+use lib.git
+use lib.lanes
+use lib.log
+use lib.pages
+use lib.planner
+use lib.refs
+use lib.status
+use lib.when
+use mide.command
+use mide.editor
+use mide.event
+use mide.setting
+use mide.view
+use std.text
+
+var GRAPH:  str = "git.graph"
+var WIDEST: num = 41
+
+var scope:    str           = ""  # "all" or "head", "" until the setting is read
+var commits:  []log.commit  = []
+var rows:     []lanes.row   = []
+var at_oid:   rec           = {}  # each commit's position, by its hash
+var branches: []refs.branch = []
+var remotes:  []refs.remote = []
+var loaded:   bool          = false
+var busy:     bool          = false
+var again:    bool          = false
+var target:   rec           = nil  # what to put the cursor on once read: {oid, ref}
+var here:     str           = ""   # the commit the cursor is on
+var stop:     num           = 1    # and its stop: its labels first, then its message
+var timer:    num           = 0
+var query:    str           = ""
+var read_of:  str           = ""  # the commit whose detail was read last
+var read:     rec           = {}  # and what was read of it
+var found:    []num         = []
+
+fun part(t: str, tone: str = "", stops: bool = false) view.part do
+    ret view.part{ text: t, tone: tone, stop: stops }
+end
+
+fun lane_tone(lane: num) str do
+    if lane == 0 do ret "" end
+    ret "lane{(lane - 1) % 8 + 1}"
+end
+
+# a commit's lanes as parts, a part for each run of cells in one lane
+fun drawn(r: lanes.row) []view.part do
+    var out:     []view.part = []
+    var stretch: str         = ""
+    var lane:    num         = -1
+    for c in r.cells do
+        if c.lane != lane and stretch != "" do
+            out.push(part(stretch, lane_tone(lane)))
+            stretch = ""
+        end
+        lane    = c.lane
+        stretch = stretch + c.glyph
+    end
+    if stretch != "" do out.push(part(stretch, lane_tone(lane))) end
+    ret out
+end
+
+fun badge(l: refs.label) str do
+    if l.head or l.kind == "head" do ret "head" end
+    if l.kind == "remote" do ret "remote" end
+    if l.kind == "tag" do ret "tag" end
+    ret "ref"
+end
+
+# the labels a commit shows, in the order its stops count them
+fun shown_labels(c: log.commit) []refs.label do
+    var out: []refs.label = []
+    for l in c.labels do
+        if l.kind != "stash" and l.kind != "other" and not (l.kind == "remote" and text.ends(l.name, "/HEAD")) do out.push(l) end
+    end
+    ret out
+end
+
+fun row_at(i: num) view.row do
+    var c:       log.commit = commits[i]
+    var subject: str        = c.subject
+    if subject == "" do subject = "(no message)" end
+    # labels come first, so a long message never cuts them off
+    var message: []view.part = []
+    for l in shown_labels(c) do
+        message.push(part(l.name, badge(l), true))
+        message.push(part(" "))
+    end
+    message.push(part(subject, "", true))
+    ret view.row{ id: c.oid, cells: [drawn(rows[i]), message, c.author, when.day(c.date), [part(c.oid[..7], "muted")]] }
+end
+
+fun fill(from: num, n: num) []view.row do
+    var out:  []view.row = []
+    var last: num        = from + n - 1
+    if last > commits.len do last = commits.len end
+    for i in from..last do out.push(row_at(i)) end
+    ret out
+end
+
+fun width() num do
+    var w: num = 1
+    for r in rows do
+        if r.cells.len > w do w = r.cells.len end
+    end
+    if w > WIDEST do w = WIDEST end
+    # as wide as its header at least
+    if w < 5 do w = 5 end
+    ret w
+end
+
+fun title() str do
+    if scope == "head" do ret "Git: Graph of HEAD" end
+    ret "Git: Graph"
+end
+
+fun columns() []view.column do
+    ret [
+        view.column{ name: "Graph", width: width() },
+        view.column{ name: "Message" },
+        view.column{ name: "Author", width: 12 },
+        view.column{ name: "Date", width: 10 },
+        view.column{ name: "Commit", width: 7 }
+    ]
+end
+
+fun spec() view.spec do
+    ret view.spec{
+        name: GRAPH,
+        title: title(),
+        side: "main",
+        empty: "no commits to show",
+        pick: fun(id: str) do pages.show_commit(id) end,
+        columns: columns(),
+        count: commits.len,
+        fill: fill,
+        cursor: "part",
+        moved: moved,
+        detail_pick: detail_pick,
+        restore: restore
+    }
+end
+
+fun read_scope() do
+    if scope == "" do scope = setting.get("graph") end
+end
+
+# read the log, the branches and the remotes, and lay the lanes out
+fun load() do
+    read_scope()
+    if busy do
+        again = true
+        ret
+    end
+    busy = true
+    git.gather({
+        log: log.args(scope == "all", setting.get("graph_limit")),
+        branches: ["for-each-ref", "--format={refs.BRANCH_FORMAT}", "refs/heads", "refs/remotes"],
+        remotes: ["remote", "-v"]
+    }, fun(got: rec) do
+        busy    = false
+        commits = []
+        if got.log != nil do commits = log.parse(got.log) end
+        branches = []
+        if got.branches != nil do branches = refs.branches(got.branches) end
+        remotes = []
+        if got.remotes != nil do remotes = refs.remotes(got.remotes) end
+        var oids:    []str   = []
+        var parents: [][]str = []
+        at_oid = {}
+        for i, c in commits do
+            oids.push(c.oid)
+            parents.push(c.parents)
+            at_oid[c.oid] = i
+        end
+        rows    = lanes.layout(oids, parents)
+        loaded  = true
+        read_of = ""
+        view.title(GRAPH, title())
+        view.columns(GRAPH, columns())
+        view.count(GRAPH, commits.len)
+        aim()
+        if again do
+            again = false
+            load()
+        end
+    end)
+end
+
+# put the cursor where it was asked to go, once the commits are read
+fun aim() do
+    if target == nil do
+        if here != "" and at_oid[here] != nil do detail(here) end
+        ret
+    end
+    var t: rec = target
+    target = nil
+    for i, c in commits do
+        if t.oid != "" and c.oid == t.oid do
+            view.select_at(GRAPH, i, message_stop(c))
+            ret
+        end
+        if t.ref != "" do
+            for k, l in shown_labels(c) do
+                if l.ref == t.ref or (t.ref == "HEAD" and (l.head or l.kind == "head")) do
+                    var s: num = k
+                    if t.ref == "HEAD" do s = message_stop(c) end
+                    view.select_at(GRAPH, i, s)
+                    ret
+                end
+            end
+        end
+    end
+end
+
+# open the graph on a commit or a label's ref, or as it was when both are ""
+fun open_at(oid: str, ref: str) do
+    if oid != "" or ref != "" do target = { oid: oid, ref: ref } end
+    view.show(GRAPH)
+    load()
+end
+
+fun restore(kept: str) do
+    var lines: []str = text.split(kept, "\n")
+    if lines[1] == "all" or lines[1] == "head" do scope = lines[1] end
+    if lines.len > 1 and lines[2] != "" do target = { oid: lines[2], ref: "" } end
+    load()
+end
+
+fun moved(id: str, s: num) do
+    here = id
+    stop = s
+    if stop < 1 do stop = 1 end
+    view.state(GRAPH, "{scope}\n{id}")
+    detail_now()
+    event.stop(timer)
+    if read_of != id do timer = event.after(0.1, fun() do detail(id) end) end
+end
+
+fun commit_here() log.commit do
+    var i: any = at_oid[here]
+    if i == nil do ret nil end
+    ret commits[i]
+end
+
+# the label the cursor is on, or nil on the commit's message
+fun label_here() refs.label do
+    var c: log.commit = commit_here()
+    if c == nil do ret nil end
+    var labels: []refs.label = shown_labels(c)
+    if stop > labels.len do ret nil end
+    ret labels[stop]
+end
+
+# the stop of a commit's message
+fun message_stop(c: log.commit) num do
+    ret shown_labels(c).len + 1
+end
+
+fun branch_of(ref: str) refs.branch do
+    for b in branches do
+        if b.ref == ref do ret b end
+    end
+    ret nil
+end
+
+fun is_head(c: log.commit) bool do
+    for l in c.labels do
+        if l.head or l.kind == "head" do ret true end
+    end
+    ret false
+end
+
+fun button(label: str, runs: str, off: str = "") view.button do
+    ret view.button{ label: label, command: runs, off: off }
+end
+
+# the buttons of a commit, or of a label of it
+fun buttons(c: log.commit, l: refs.label) []view.button do
+    if l == nil do
+        var on_head: str = ""
+        if is_head(c) do on_head = "it is HEAD" end
+        ret [
+            button("Checkout", "git.graph_checkout"),
+            button("Branch here", "git.graph_branch"),
+            button("Cherry-pick", "git.graph_pick", on_head),
+            button("Revert", "git.graph_revert"),
+            button("Reset here", "git.graph_reset", on_head),
+            button("Tag", "git.graph_tag"),
+            button("Copy hash", "git.graph_copy"),
+            button("Rebase from here", "git.graph_rebase", on_head)
+        ]
+    end
+    if l.kind == "tag" do
+        ret [button("Checkout", "git.graph_checkout"), button("Merge into HEAD", "git.graph_merge"), button("Copy hash", "git.graph_copy")]
+    end
+    if l.kind == "head" do
+        ret [button("Copy hash", "git.graph_copy")]
+    end
+    var out: str = ""
+    if l.head do out = "it is checked out" end
+    var b:       refs.branch = branch_of(l.ref)
+    var no_push: str         = out
+    var no_pull: str         = ""
+    if l.kind == "remote" do
+        no_push = "it is a remote's"
+        no_pull = "it is a remote's"
+    end
+    or b == nil or b.upstream == "" do
+        no_pull = "it follows nothing"
+    end
+    if l.kind == "branch" and no_push == "it is checked out" do no_push = "" end
+    ret [
+        button("Checkout", "git.graph_checkout", out),
+        button("Merge into HEAD", "git.graph_merge", out),
+        button("Rebase onto", "git.graph_onto", out),
+        button("Delete", "git.graph_delete", out),
+        button("Push", "git.graph_push", no_push),
+        button("Pull", "git.graph_pull", no_pull),
+        button("Copy hash", "git.graph_copy")
+    ]
+end
+
+# the rows of a commit's detail: what the log told of it at once, and with what more was
+# read, its whole message, the branches that hold it, and its files with their counts
+fun detail_rows(c: log.commit, got: rec) []view.row do
+    var out: []view.row = []
+    out.push(view.row{ head: true, text: c.subject })
+    if got.body != nil do
+        var body:  []str = text.split(text.trim(got.body), "\n")
+        var first: bool  = true
+        for k, line in body do
+            if k == 1 do cnt end
+            if first and line == "" do cnt end
+            first = false
+            out.push(view.row{ text: line })
+        end
+    end
+    out.push(view.row{ parts: [part("Author  ", "muted"), part("{c.author} <{c.email}>")] })
+    out.push(view.row{ parts: [part("Date    ", "muted"), part(when.minute(c.date))] })
+    out.push(view.row{ id: "copy:{c.oid}", parts: [part("Commit  ", "muted"), part(c.oid)] })
+    for p in c.parents do
+        var said: str = p[..7]
+        var at:   any = at_oid[p]
+        if at != nil do said = "{said} {commits[at].subject}" end
+        out.push(view.row{ id: "parent:{p}", parts: [part("Parent  ", "muted"), part(said)] })
+    end
+    if got.holds != nil do
+        var held: []view.part = [part("In      ", "muted")]
+        for ref in text.split(text.trim(got.holds), "\n") do
+            if ref == "" or text.ends(ref, "/HEAD") do cnt end
+            var l: refs.label = refs.named(ref)
+            held.push(part(l.name, badge(l)))
+            held.push(part(" "))
+        end
+        if held.len > 1 do out.push(view.row{ parts: held }) end
+    end
+    if got.files != nil do
+        var counts:  []status.count = status.counts(got.files)
+        var added:   num            = 0
+        var removed: num            = 0
+        for f in counts do
+            if f.added != nil do added = added + f.added end
+            if f.removed != nil do removed = removed + f.removed end
+        end
+        out.push(view.row{ head: true, parts: [part("Files"), part("  {counts.len}", "muted"), part("  +{added}", "added"), part(" −{removed}", "removed")] })
+        for f in counts do
+            var said: str = f.path
+            if f.from != "" do said = "{f.from} → {f.path}" end
+            var cells: []any = [said, [part("binary", "muted")], ""]
+            if not f.binary do cells = [said, [part("+{f.added}", "added")], [part("−{f.removed}", "removed")]] end
+            out.push(view.row{ id: "file:{f.path}", cells: cells })
+        end
+    end
+    ret out
+end
+
+# the columns of a commit's table of files, each count as wide as its widest
+fun file_columns(got: rec) []view.column do
+    var plus:  num = 1
+    var minus: num = 1
+    if got.files != nil do
+        for f in status.counts(got.files) do
+            if f.binary do
+                if plus < 6 do plus = 6 end
+            end
+            or do
+                # a sign and the digits
+                var p: num = "{f.added}".len + 1
+                var m: num = "{f.removed}".len + 1
+                if p > plus do plus = p end
+                if m > minus do minus = m end
+            end
+        end
+    end
+    ret [view.column{ name: "File" }, view.column{ name: "+", width: plus }, view.column{ name: "−", width: minus }]
+end
+
+# fill the detail of the commit the cursor is on with what is known of it, and the buttons of
+# the commit or label, at once
+fun detail_now() do
+    var c: log.commit = commit_here()
+    if c == nil do ret end
+    var got: rec = {}
+    if read_of == c.oid do got = read end
+    view.detail(GRAPH, detail_rows(c, got), buttons(c, label_here()), file_columns(got))
+end
+
+# read the rest of a commit's detail and fill it, when the cursor is still on it
+fun detail(oid: str) do
+    var i: any = at_oid[oid]
+    if i == nil do ret end
+    var c:     log.commit = commits[i]
+    var files: []str      = ["diff-tree", "-r", "--numstat", "-z", "-M", "--no-commit-id"]
+    if c.parents.len == 0 do
+        files.push("--root")
+        files.push(oid)
+    end
+    or do
+        files.push(c.parents[1])
+        files.push(oid)
+    end
+    git.gather({
+        body: ["show", "-s", "--format=%B", oid],
+        files: files,
+        holds: ["for-each-ref", "--contains", oid, "--format=%(refname)", "refs/heads", "refs/remotes"]
+    }, fun(got: rec) do
+        read_of = oid
+        read    = got
+        if oid != here do ret end
+        view.detail(GRAPH, detail_rows(c, got), buttons(c, label_here()), file_columns(got))
+    end)
+end
+
+fun detail_pick(id: str) do
+    var c: log.commit = commit_here()
+    if c == nil do ret end
+    if text.starts(id, "file:") do
+        var parent: str = ""
+        if c.parents.len > 0 do parent = c.parents[1] end
+        pages.show_commit(c.oid, parent, id[6..])
+    end
+    or text.starts(id, "parent:") do
+        var p: str = id[8..]
+        var i: any = at_oid[p]
+        if i != nil do view.select_at(GRAPH, i, message_stop(commits[i])) end
+    end
+    or text.starts(id, "copy:") do
+        copy()
+    end
+end
+
+# the commit the cursor is on, or nil with why said
+fun need_commit() log.commit do
+    var c: log.commit = commit_here()
+    if c == nil do editor.warn("the cursor is on no commit") end
+    ret c
+end
+
+# the branch label the cursor is on, or nil with why said
+fun need_branch() refs.label do
+    var l: refs.label = label_here()
+    if l == nil or (l.kind != "branch" and l.kind != "remote") do
+        editor.warn("put the cursor on a branch's label")
+        ret nil
+    end
+    ret l
+end
+
+fun checkout() do
+    var c: log.commit = need_commit()
+    if c == nil do ret end
+    var l: refs.label = label_here()
+    if l == nil or l.kind == "tag" or l.kind == "head" do
+        git.act(actions.checkout_commit(c.oid), "on {c.oid[..7]}, detached")
+    end
+    or l.kind == "branch" do
+        git.act(actions.checkout_branch(l.name), "on {l.name}")
+    end
+    or l.kind == "remote" do
+        var r:     refs.remote = actions.remote_of(l.name, remotes)
+        var local: str         = l.name
+        if r != nil do local = l.name[r.name.len + 2..] end
+        git.act(actions.checkout_remote(l.name, local), "on {local}")
+    end
+end
+
+fun branch_here() do
+    var c: log.commit = need_commit()
+    if c == nil do ret end
+    editor.ask("New branch at {c.oid[..7]}", "", fun(name: str) do
+        git.act(actions.branch_here(name, c.oid), "made {name}")
+    end)
+end
+
+fun cherry_pick() do
+    var c: log.commit = need_commit()
+    if c == nil do ret end
+    git.act(actions.cherry_pick(c.oid, c.parents.len > 1), "picked {c.oid[..7]}")
+end
+
+fun revert() do
+    var c: log.commit = need_commit()
+    if c == nil do ret end
+    git.act(actions.revert(c.oid, c.parents.len > 1), "reverted {c.oid[..7]}")
+end
+
+fun reset() do
+    var c: log.commit = need_commit()
+    if c == nil do ret end
+    editor.pick("Reset HEAD to {c.oid[..7]}", [
+        editor.item{ id: "soft", label: "Soft", detail: "keep every change, staged" },
+        editor.item{ id: "mixed", label: "Mixed", detail: "keep every change, unstaged" },
+        editor.item{ id: "hard", label: "Hard", detail: "throw every change away" }
+    ], fun(mode: str) do
+        if mode == "hard" do
+            editor.confirm("throw away every change and every commit after {c.oid[..7]}?", fun() do
+                git.act(actions.reset(mode, c.oid), "reset to {c.oid[..7]}")
+            end)
+            ret
+        end
+        git.act(actions.reset(mode, c.oid), "reset to {c.oid[..7]}")
+    end)
+end
+
+fun tag() do
+    var c: log.commit = need_commit()
+    if c == nil do ret end
+    editor.ask("Tag {c.oid[..7]}", "", fun(name: str) do
+        editor.ask("Message of {name}, none for a light tag", "", fun(message: str) do
+            git.act(actions.tag(name, c.oid, message), "tagged {name}")
+        end, true)
+    end)
+end
+
+fun copy() do
+    var c: log.commit = need_commit()
+    if c == nil do ret end
+    editor.copy(c.oid)
+    editor.say("copied {c.oid[..7]}")
+end
+
+fun rebase_from() do
+    var c: log.commit = need_commit()
+    if c == nil do ret end
+    planner.open(c.oid)
+end
+
+fun merge() do
+    var l: refs.label = label_here()
+    if l == nil or l.kind == "head" do
+        editor.warn("put the cursor on a branch's or a tag's label")
+        ret
+    end
+    git.act(actions.merge(l.name), "merged {l.name}")
+end
+
+fun onto() do
+    var l: refs.label = need_branch()
+    if l == nil do ret end
+    editor.confirm("rebase HEAD onto {l.name}?", fun() do git.act(actions.rebase_onto(l.name), "rebased onto {l.name}") end)
+end
+
+fun delete() do
+    var l: refs.label = need_branch()
+    if l == nil do ret end
+    var b: refs.branch = branch_of(l.ref)
+    if b == nil do ret end
+    var where: str = "here"
+    if b.remote do where = "on its remote" end
+    editor.confirm("delete {b.name} {where}?", fun() do
+        git.act(actions.delete_branch(b, false, remotes), "deleted {b.name}", fun(code: num) do
+            if code != 0 and not b.remote do
+                editor.confirm("{b.name} is not merged. delete it anyway?", fun() do
+                    git.act(actions.delete_branch(b, true, remotes), "deleted {b.name}")
+                end)
+            end
+        end)
+    end)
+end
+
+# the remote a branch that follows nothing goes to: origin, or the only one
+fun default_remote() str do
+    for r in remotes do
+        if r.name == "origin" do ret r.name end
+    end
+    if remotes.len == 1 do ret remotes[1].name end
+    ret ""
+end
+
+fun push() do
+    var l: refs.label = need_branch()
+    if l == nil do ret end
+    var b: refs.branch = branch_of(l.ref)
+    if b == nil do ret end
+    git.act(actions.push(b, default_remote()), "pushed {b.name}")
+end
+
+fun pull() do
+    var l: refs.label = need_branch()
+    if l == nil do ret end
+    var b: refs.branch = branch_of(l.ref)
+    if b == nil do ret end
+    git.act(actions.pull(b), "pulled {b.name}")
+end
+
+# go to the next match of the search after the cursor, or before it
+fun next(by: num) do
+    if found.len == 0 do
+        editor.warn("nothing is searched for")
+        ret
+    end
+    var at: any = at_oid[here]
+    if at == nil do at = 0 end
+    var pick: num = nil
+    if by > 0 do
+        for f in found do
+            if pick == nil and f > at do pick = f end
+        end
+        if pick == nil do pick = found[1] end
+    end
+    or do
+        for f in found do
+            if f < at do pick = f end
+        end
+        if pick == nil do pick = found[found.len] end
+    end
+    view.select_at(GRAPH, pick, message_stop(commits[pick]))
+end
+
+fun search() do
+    editor.ask("Search the graph: message, author or hash", query, fun(what: str) do
+        query = what
+        found = log.search(commits, what)
+        if found.len == 0 do
+            editor.warn("no commit holds {what}")
+            ret
+        end
+        editor.say("{found.len} commits hold {what}")
+        next(1)
+    end)
+end
+
+fun toggle() do
+    read_scope()
+    if scope == "all" do scope = "head" end
+    or do scope = "all" end
+    if here != "" do target = { oid: here, ref: "" } end
+    view.state(GRAPH, "{scope}\n{here}")
+    load()
+end
+
+fun setup() do
+    view.add(spec())
+    var keys: []command.spec = [
+        command.spec{ name: "git.graph_open", title: "Git: Show the Graph", run: fun() do open_at("", "HEAD") end },
+        command.spec{ name: "git.graph_checkout", title: "Git: Checkout", keys: "o", at: GRAPH, hint: "checkout", run: checkout },
+        command.spec{ name: "git.graph_branch", title: "Git: Branch Here", keys: "b", at: GRAPH, hint: "branch", run: branch_here },
+        command.spec{ name: "git.graph_pick", title: "Git: Cherry-pick", keys: "k", at: GRAPH, hint: "cherry-pick", run: cherry_pick },
+        command.spec{ name: "git.graph_revert", title: "Git: Revert", keys: "v", at: GRAPH, hint: "revert", run: revert },
+        command.spec{ name: "git.graph_reset", title: "Git: Reset Here", keys: "x", at: GRAPH, hint: "reset", run: reset },
+        command.spec{ name: "git.graph_tag", title: "Git: Tag", keys: "t", at: GRAPH, hint: "tag", run: tag },
+        command.spec{ name: "git.graph_copy", title: "Git: Copy the Hash", keys: "y", at: GRAPH, hint: "copy", run: copy },
+        command.spec{ name: "git.graph_rebase", title: "Git: Rebase Interactively From Here", keys: "i", at: GRAPH, hint: "rebase from", run: rebase_from },
+        command.spec{ name: "git.graph_merge", title: "Git: Merge Into HEAD", keys: "m", at: GRAPH, hint: "merge", run: merge },
+        command.spec{ name: "git.graph_onto", title: "Git: Rebase HEAD Onto", keys: "r", at: GRAPH, hint: "rebase onto", run: onto },
+        command.spec{ name: "git.graph_delete", title: "Git: Delete the Branch", keys: "d", at: GRAPH, hint: "delete", run: delete },
+        command.spec{ name: "git.graph_push", title: "Git: Push the Branch", keys: "shift+p", at: GRAPH, hint: "push", run: push },
+        command.spec{ name: "git.graph_pull", title: "Git: Pull the Branch", keys: "shift+l", at: GRAPH, hint: "pull", run: pull },
+        command.spec{ name: "git.graph_search", title: "Git: Search the Graph", keys: "/", at: GRAPH, hint: "search", run: search },
+        command.spec{ name: "git.graph_next", title: "Git: Next Match", keys: "n", at: GRAPH, hint: "next", run: fun() do next(1) end },
+        command.spec{ name: "git.graph_previous", title: "Git: Previous Match", keys: "shift+n", at: GRAPH, hint: "previous", run: fun() do next(-1) end },
+        command.spec{ name: "git.graph_scope", title: "Git: Graph of Every Branch or of HEAD", keys: "a", at: GRAPH, hint: "all/HEAD", run: toggle },
+        command.spec{ name: "git.graph_refresh", title: "Git: Read the Graph Again", keys: "shift+r", at: GRAPH, hint: "refresh", run: load }
+    ]
+    for k in keys do command.add(k) end
+    git.on_change(fun() do
+        if loaded and view.shown(GRAPH) do load() end
+    end)
+end

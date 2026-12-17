@@ -1,0 +1,166 @@
+# diffs shown in pages: a file's changes with its hunks staged, unstaged or thrown away by
+# the line the cursor is on, a stash with what is done with it, and a commit's files
+
+use lib.actions
+use lib.diff
+use lib.git
+use mide.command
+use mide.editor
+use std.text
+
+var DIFF:   str = "git.diff"
+var STASH:  str = "git.stash"
+var COMMIT: str = "git.commit"
+
+# the diff on the page: what kind of change and the file, and what it holds
+var kind:  str         = ""  # "staged", "changed" or "clash"
+var path:  str         = ""
+var files: []diff.file = []
+
+# the stash on its page, and its commit, since a stash's number moves as others go
+var stash_ref: str = ""
+var stash_oid: str = ""
+
+fun page(name: str, title: str, out: str, focus: bool) do
+    editor.show(editor.page{ name: name, title: title, text: out, language: "diff", focus: focus })
+end
+
+# the arguments of a file's diff of a kind
+fun diff_args(of: str, file: str) []str do
+    if of == "staged" do ret ["diff", "--cached", "--", file] end
+    ret ["diff", "--", file]
+end
+
+# show a file's changes, staged or not. again is a page shown anew after a hunk moved
+fun show_file(of: str, file: str, again: bool = false) do
+    git.look(diff_args(of, file), fun(code: num, out: str, said: str) do
+        if code != 0 do
+            editor.warn(text.trim(said))
+            ret
+        end
+        kind  = of
+        path  = file
+        files = diff.parse(out)
+        var said_of: str = "changes"
+        if of == "staged" do said_of = "staged" end
+        if out == "" and again do
+            if of == "staged" do editor.say("{file} has nothing staged left") end
+            or do editor.say("{file} has no changes left") end
+        end
+        page(DIFF, "{file} ({said_of})", out, not again)
+    end)
+end
+
+# the patch of the hunk the page's cursor is on, or "" with why said
+fun hunk_here() str do
+    var at: []num = diff.under(files, editor.line())
+    if at == nil or at[2] == 0 do
+        editor.warn("the cursor is on no hunk")
+        ret ""
+    end
+    ret diff.patch(files[at[1]], at[2])
+end
+
+fun moved(c: actions.command, good: str) do
+    git.act(c, good, fun(code: num) do
+        if code == 0 do show_file(kind, path, true) end
+    end)
+end
+
+fun stage_hunk() do
+    if kind != "changed" do
+        editor.warn("only a change that is not staged can be staged")
+        ret
+    end
+    var p: str = hunk_here()
+    if p != "" do moved(actions.stage_hunk(p), "staged the hunk") end
+end
+
+fun unstage_hunk() do
+    if kind != "staged" do
+        editor.warn("only a staged change can be unstaged")
+        ret
+    end
+    var p: str = hunk_here()
+    if p != "" do moved(actions.unstage_hunk(p), "unstaged the hunk") end
+end
+
+fun discard_hunk() do
+    if kind != "changed" do
+        editor.warn("only a change that is not staged can be thrown away")
+        ret
+    end
+    var p: str = hunk_here()
+    if p == "" do ret end
+    editor.confirm("throw this hunk of {path} away?", fun() do moved(actions.discard_hunk(p), "threw the hunk away") end)
+end
+
+# show a stash, with what is done with it on keys of its page
+fun show_stash(ref: str) do
+    git.gather({
+        patch: ["stash", "show", "--patch", "--include-untracked", ref],
+        oid: ["rev-parse", "--verify", "--quiet", ref]
+    }, fun(got: rec) do
+        if got.patch == nil or got.oid == nil do
+            editor.warn("{ref} cannot be read")
+            ret
+        end
+        stash_ref = ref
+        stash_oid = text.trim(got.oid)
+        page(STASH, ref, got.patch, true)
+    end)
+end
+
+# do something with the stash on the page, when it is still the one shown
+fun stash(what: str, good: str) do
+    if stash_ref == "" do
+        editor.warn("no stash is shown")
+        ret
+    end
+    var ref: str = stash_ref
+    var oid: str = stash_oid
+    git.look(["rev-parse", "--verify", "--quiet", ref], fun(code: num, out: str, said: str) do
+        if text.trim(out) != oid do
+            editor.warn("{ref} is another stash now: show it again from the panel")
+            ret
+        end
+        var gone: fun(num) = fun(c: num) do
+            if c == 0 and what != "apply" do
+                stash_ref = ""
+                page(STASH, "{ref} ({what}ped)", "", false)
+            end
+        end
+        if what == "drop" do
+            editor.confirm("drop {ref}? what it holds is lost", fun() do git.act(actions.stash("drop", ref), "dropped {ref}", gone) end)
+            ret
+        end
+        git.act(actions.stash(what, ref), good, gone)
+    end)
+end
+
+# show a commit, or one file of it against its first parent
+fun show_commit(oid: str, parent: str = "", file: str = "") do
+    var args:  []str = ["show", "--format=commit %H%nAuthor: %an <%ae>%nDate:   %ad%n%n%w(0,4,4)%B", "--patch", oid]
+    var title: str   = oid[..7]
+    if file != "" do
+        if parent == "" do args = ["show", "--format=", "--patch", oid, "--", file] end
+        or do args = ["diff", parent, oid, "--", file] end
+        title = "{file} ({oid[..7]})"
+    end
+    git.look(args, fun(code: num, out: str, said: str) do
+        if code != 0 do
+            editor.warn(text.trim(said))
+            ret
+        end
+        page(COMMIT, title, out, true)
+    end)
+end
+
+fun setup() do
+    command.add(command.spec{ name: "git.hunk_stage", title: "Git: Stage the Hunk", keys: "s", at: DIFF, hint: "stage hunk", run: stage_hunk })
+    command.add(command.spec{ name: "git.hunk_unstage", title: "Git: Unstage the Hunk", keys: "u", at: DIFF, hint: "unstage hunk", run: unstage_hunk })
+    command.add(command.spec{ name: "git.hunk_discard", title: "Git: Throw the Hunk Away", keys: "d", at: DIFF, hint: "discard hunk", run: discard_hunk })
+    command.add(command.spec{ name: "git.stash_apply", title: "Git: Apply the Stash", keys: "a", at: STASH, hint: "apply", run: fun() do stash("apply", "applied {stash_ref}") end })
+    command.add(command.spec{ name: "git.stash_pop", title: "Git: Pop the Stash", keys: "p", at: STASH, hint: "pop", run: fun() do stash("pop", "popped {stash_ref}") end })
+    command.add(command.spec{ name: "git.stash_drop", title: "Git: Drop the Stash", keys: "d", at: STASH, hint: "drop", run: fun() do stash("drop", "") end })
+end

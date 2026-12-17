@@ -1,0 +1,31 @@
+# a small test harness: each check says what it saw when it fails, and finish ends the run
+
+use std.console
+
+var passed: num = 0
+var failed: num = 0
+var group:  str = ""
+
+# name the checks that follow
+fun about(name: str) do
+    group = name
+end
+
+fun eq(what: str, got: any, want: any) do
+    # arrays and records are alike when they show alike
+    if got == want or "{got}" == "{want}" do
+        passed = passed + 1
+        ret
+    end
+    failed = failed + 1
+    console.print("FAIL {group}: {what}\n  got:  {got}\n  want: {want}")
+end
+
+fun yes(what: str, got: bool) do
+    eq(what, got, true)
+end
+
+fun finish() do
+    console.print("{passed} passed, {failed} failed")
+    if failed > 0 do fail "{failed} checks failed" end
+end

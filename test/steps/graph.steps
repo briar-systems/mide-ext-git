@@ -1,0 +1,41 @@
+# the graph: lanes, labels and columns, the detail of the commit or label the cursor is on,
+# its buttons, the search, and the scope kept with the project
+state git.graph "all\n5760989d3accab5a5063dad2d67f9e25e912f510"
+run git.graph_open
+scroll git.graph 1 20
+wait 0.2
+# on main's label, the buttons are a branch's
+move git.graph 1 1
+wait 0.2
+press git.graph Push
+move git.graph 1 3
+wait 0.2
+press git.graph "Copy hash"
+# the merge, its files and a parent
+move git.graph 4 1
+wait 0.2
+pick git.graph file:f.txt
+pick git.graph parent:0b476490acfab76989b93e16a8667c0c3262d76c
+wait 0.2
+# feat's label: checkout, merge and delete
+move git.graph 5 2
+wait 0.2
+press git.graph Checkout
+press git.graph "Merge into HEAD"
+press git.graph Delete
+answer
+# on a commit: branch here, reset and tag
+move git.graph 7 2
+wait 0.2
+press git.graph "Branch here"
+answer topic
+press git.graph "Reset here"
+answer mixed
+press git.graph Tag
+answer v0.3
+write
+| the third
+run git.graph_search
+answer feat
+run git.graph_next
+run git.graph_scope
