@@ -1,0 +1,18 @@
+# the sequence editor and the arguments of the planned rebase rebase.sh checks, parted by
+# NUL: the base and the file the list is in, a line each, on stdin. run by rebase.sh
+use lib.rebase
+use std.console
+use std.file
+use std.text
+
+var base: str = console.read()
+var s: []rebase.step = rebase.listed(file.read(console.read()))
+s[5].action = "reword"
+s[5].reword = "five's 'new' \"name\"\n\n  indented \\ line\n$HOME `x` %s"
+s[3].action = "drop"
+s[4].action = "squash"
+s[1].action = "fixup"
+var order: []rebase.step = [s[5], s[1], s[2], s[3], s[4]]
+var p: rebase.plan = rebase.make(base, order)
+if p.problem != "" do fail p.problem end
+console.write(p.env["GIT_SEQUENCE_EDITOR"] + "\0" + text.join(p.args, "\0"))

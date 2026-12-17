@@ -1,0 +1,7 @@
+# the list git gives a planned rebase to read, its arguments one a line: the base on stdin.
+# run by rebase.sh
+use lib.rebase
+use std.console
+use std.text
+
+console.write(text.join(rebase.range_args(console.read()), "\n"))
