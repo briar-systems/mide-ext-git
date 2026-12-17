@@ -639,7 +639,6 @@ fun toggle() do
 end
 
 fun setup() do
-    # the view is there before the commands at it, which would else be taken as a page's
     view.add(spec())
     var keys: []command.spec = [
         command.spec{ name: "git.graph_open", title: "Git: Show the Graph", run: fun() do open_at("", "HEAD") end },

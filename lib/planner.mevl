@@ -160,7 +160,6 @@ fun add() do
 end
 
 fun setup() do
-    # the view is there before the commands at it, which would else be taken as a page's
     add()
     var keys: []command.spec = [
         command.spec{ name: "git.plan_pick", title: "Git: Pick the Commit", keys: "p", at: PLAN, hint: "pick", run: fun() do set("pick") end },
