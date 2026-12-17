@@ -1,5 +1,5 @@
 use lib.rebase
-use tests.check
+use test.unit.check
 
 var A: str = "aaaa1111"
 var B: str = "bbbb2222"

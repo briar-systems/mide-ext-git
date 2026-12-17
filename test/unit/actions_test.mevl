@@ -1,6 +1,6 @@
 use lib.actions
 use lib.refs
-use tests.check
+use test.unit.check
 
 var H: str = "0123456789abcdef0123456789abcdef01234567"
 

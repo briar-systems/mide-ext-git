@@ -1,6 +1,6 @@
 use lib.refs
-use std.file
-use tests.check
+use test.unit.fixtures
+use test.unit.check
 
 check.about("decorations")
 var d: []refs.label = refs.decorations("HEAD -> refs/heads/main, tag: refs/tags/v1.0, refs/remotes/origin/feat/x, refs/heads/feat/y, refs/stash")
@@ -15,7 +15,7 @@ check.eq("detached", [detached[1].name, detached[1].kind], ["HEAD", "head"])
 check.eq("none", refs.decorations("").len, 0)
 
 check.about("branches")
-var b: []refs.branch = refs.branches(file.read("tests/fixtures/refs.txt"))
+var b: []refs.branch = refs.branches(fixtures.get("refs.txt"))
 check.eq("count, without the remote's HEAD", b.len, 3)
 check.eq("main", [b[1].name, b[1].head, b[1].remote], ["main", true, false])
 check.eq("main follows", [b[1].upstream, b[1].far, b[1].far_ref], ["refs/remotes/origin/main", "origin", "refs/heads/main"])
@@ -28,7 +28,7 @@ var gone: []refs.branch = refs.branches("refs/heads/x\0abc\0 \0refs/remotes/o/x\
 check.eq("gone", gone[1].gone, true)
 
 check.about("stashes")
-var s: []refs.stash = refs.stashes(file.read("tests/fixtures/stash.z"))
+var s: []refs.stash = refs.stashes(fixtures.get("stash.z"))
 check.eq("count", s.len, 1)
 check.eq("ref", s[1].ref, "stash@\{0}")
 check.eq("subject", s[1].subject, "WIP on main: 60f35d6 ours")
@@ -36,7 +36,7 @@ check.eq("oid", s[1].oid.len, 40)
 check.eq("none", refs.stashes("").len, 0)
 
 check.about("remotes")
-var r: []refs.remote = refs.remotes(file.read("tests/fixtures/remotes.txt"))
+var r: []refs.remote = refs.remotes(fixtures.get("remotes.txt"))
 check.eq("count", r.len, 2)
 check.eq("mirror", [r[1].name, r[1].fetch, r[1].push], ["mirror", "https://example.com/mirror.git", "ssh://example.com/mirror.git"])
 check.eq("origin", [r[2].name, r[2].fetch, r[2].push], ["origin", "https://example.com/far.git", "https://example.com/far.git"])
@@ -47,5 +47,5 @@ check.eq("tag", [t.name, t.distance, t.oid], ["v1.0", 3, "abc1234"])
 var dashed: refs.tag = refs.described("release-2-rc-1-0-g0123456")
 check.eq("a tag with dashes, on it", [dashed.name, dashed.distance, dashed.oid], ["release-2-rc-1", 0, "0123456"])
 check.eq("no tag", refs.described(""), nil)
-var real: refs.tag = refs.described(file.read("tests/fixtures/describe.txt"))
+var real: refs.tag = refs.described(fixtures.get("describe.txt"))
 check.eq("from git", [real.name, real.distance], ["v1.0", 0])

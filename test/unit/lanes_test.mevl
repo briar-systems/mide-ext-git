@@ -1,9 +1,9 @@
 use lib.lanes
 use lib.log
-use std.file
+use test.unit.fixtures
 use std.text
-use tests.check
-use tests.graphs
+use test.unit.check
+use test.unit.graphs
 
 # the sides a glyph reaches, as up down left right
 var SIDES: rec = reaches()
@@ -147,7 +147,7 @@ fun from_log(name: str) do
     end
     valid(name, oids, parents, lanes.layout(oids, parents))
     check.about("drawing of {name}")
-    check.eq("matches tests/fixtures/{name}.lanes", graphs.drawn(name), file.read("tests/fixtures/{name}.lanes"))
+    check.eq("matches test/unit/fixtures/{name}.lanes", graphs.drawn(name), fixtures.get("{name}.lanes"))
 end
 
 for name in graphs.NAMES do from_log(name) end

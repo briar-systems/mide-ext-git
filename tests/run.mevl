@@ -1,9 +1,0 @@
-use tests.check
-use tests.status_test
-use tests.refs_test
-use tests.log_test
-use tests.lanes_test
-use tests.diff_test
-use tests.rebase_test
-use tests.actions_test
-check.finish()

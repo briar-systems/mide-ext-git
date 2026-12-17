@@ -1,0 +1,7 @@
+# writes the drawings the lane tests compare with: mevl run --use . test/unit/draw.mevl
+use std.file
+use test.unit.graphs
+
+for name in graphs.NAMES do
+    file.write("test/unit/fixtures/{name}.lanes", graphs.drawn(name))
+end

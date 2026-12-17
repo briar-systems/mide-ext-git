@@ -2,12 +2,12 @@
 
 use lib.lanes
 use lib.log
-use std.file
+use test.unit.fixtures
 
 var NAMES: []str = ["linear", "feature", "octopus", "parallel", "reuse", "tangle"]
 
 fun commits(name: str) []log.commit do
-    ret log.parse(file.read("tests/fixtures/{name}.log"))
+    ret log.parse(fixtures.get("{name}.log"))
 end
 
 fun rows(cs: []log.commit) []lanes.row do

@@ -1,6 +1,6 @@
 #!/bin/sh
 # runs a planned rebase in a throwaway repository and checks what it made. local only:
-# sh tests/rebase.sh from the extension's folder
+# sh test/unit/rebase.sh from the extension's folder
 set -eu
 root=$(pwd)
 work=$(mktemp -d)

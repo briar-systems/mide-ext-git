@@ -1,9 +1,9 @@
 use lib.status
-use std.file
-use tests.check
+use test.unit.fixtures
+use test.unit.check
 
 check.about("status")
-var s: status.state = status.parse(file.read("tests/fixtures/status.z"))
+var s: status.state = status.parse(fixtures.get("status.z"))
 check.eq("oid", s.oid, "60f35d6b7dc70179b6fd10d5f3e146cf39df68b0")
 check.eq("branch", s.branch, "main")
 check.eq("detached", s.detached, false)
@@ -36,8 +36,8 @@ check.eq("branch", d.branch, "")
 check.eq("untracked", d.untracked[1].path, "x y")
 
 check.about("numstat")
-var c:  []status.count = status.counts(file.read("tests/fixtures/numstat.z"))
-var cc: []status.count = status.counts(file.read("tests/fixtures/numstat-cached.z"))
+var c:  []status.count = status.counts(fixtures.get("numstat.z"))
+var cc: []status.count = status.counts(fixtures.get("numstat-cached.z"))
 status.tally(s.changed, c)
 status.tally(s.staged, cc)
 check.eq("changed a", [s.changed[1].added, s.changed[1].removed], [2, 0])

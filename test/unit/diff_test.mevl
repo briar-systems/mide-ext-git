@@ -1,9 +1,9 @@
 use lib.diff
-use std.file
-use tests.check
+use test.unit.fixtures
+use test.unit.check
 
 check.about("diff")
-var text:  str         = file.read("tests/fixtures/hunks.diff")
+var text:  str         = fixtures.get("hunks.diff")
 var files: []diff.file = diff.parse(text)
 check.eq("files", files.len, 3)
 check.eq("binary", [files[1].path, files[1].binary, files[1].hunks.len], ["blob.bin", true, 0])
@@ -23,7 +23,7 @@ check.eq("past the end", diff.under(files, 99), nil)
 check.eq("patch of the second hunk", diff.patch(two, 2), "diff --git a/two.txt b/two.txt\nindex e8823e1..22ada62 100644\n--- a/two.txt\n+++ b/two.txt\n@@ -24,7 +24,7 @@\n 24\n 25\n 26\n-27\n+twenty-seven\n 28\n 29\n 30\n")
 
 check.about("diff of what is staged")
-var staged: []diff.file = diff.parse(file.read("tests/fixtures/hunks-cached.diff"))
+var staged: []diff.file = diff.parse(fixtures.get("hunks-cached.diff"))
 check.eq("files", staged.len, 2)
 check.eq("deleted", [staged[1].path, staged[1].from], ["gone.txt", "gone.txt"])
 check.eq("deleted counts", diff.counted(staged[1].hunks[1]), [0, 1])

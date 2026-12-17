@@ -1,9 +1,9 @@
 use lib.log
-use std.file
-use tests.check
+use test.unit.fixtures
+use test.unit.check
 
 check.about("log")
-var cs: []log.commit = log.parse(file.read("tests/fixtures/feature.log"))
+var cs: []log.commit = log.parse(fixtures.get("feature.log"))
 check.eq("count", cs.len, 7)
 var top: log.commit = cs[1]
 check.eq("subject", top.subject, "m2")

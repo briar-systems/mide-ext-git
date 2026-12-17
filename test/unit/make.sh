@@ -1,5 +1,5 @@
 #!/bin/sh
-# builds the repositories the tests read git's output from, and writes that output to tests/fixtures
+# builds the repositories the tests read git's output from, and writes that output to test/unit/fixtures
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 out="$here/fixtures"
@@ -124,3 +124,5 @@ git add . && commit -m base
 sed -i 's/^3$/three/; s/^27$/twenty-seven/' two.txt && printf 'a\nc' > tail.txt && git rm -q gone.txt && printf '\000\002' > blob.bin
 git diff > "$out/hunks.diff"
 git add two.txt && git diff --cached > "$out/hunks-cached.diff"
+
+cd "$here" && ls fixtures | grep -v '^list$' > fixtures/list

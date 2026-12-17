@@ -1,12 +1,13 @@
 name: CI
 
 # the extension loads in a released editor, its program checks against the declarations
-# that editor writes, its tests pass, and it colors its samples as their .paint files say
+# that editor writes, it colors its samples as their .paint files say, it does what its
+# test scripts' .out files say, and its program's own tests pass
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-  merge_group:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,8 +18,8 @@ concurrency:
 
 env:
   # the releases the extension is checked with
-  MIDE_VERSION: 0.1.0
-  MEVL_VERSION: 0.3.1
+  MIDE_VERSION: 0.2.0
+  MEVL_VERSION: 0.3.5
 
 jobs:
   check:
@@ -26,15 +27,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      # an extension's folder is named by its id
-      - name: id
-        run: echo "ID=${GITHUB_REPOSITORY#*/mide-ext-}" >> "$GITHUB_ENV"
       - uses: actions/checkout@v6
         with:
-          path: ${{ env.ID }}
+          path: ext
           persist-credentials: false
       - name: mide and mevl
         run: |
+          # each release's archive, checked against the sums published with it
           fetch() {
             repo=$1 name=$2 version=$3
             base="https://github.com/briar-systems/$repo/releases/download/v$version"
@@ -47,26 +46,34 @@ jobs:
           fetch mide mide "$MIDE_VERSION"
           fetch mevl mevl "$MEVL_VERSION"
       - name: loads
-        run: mide ext check "$ID"
+        run: mide ext check ext
       - name: checks against the editor's declarations
         run: |
           mide ext api "$RUNNER_TEMP/api"
-          mevl check --use "$RUNNER_TEMP/api" "$ID/main.mevl"
-      - name: tests
-        working-directory: ${{ env.ID }}
-        run: mevl run --use . tests/run.mevl
+          mevl check --use "$RUNNER_TEMP/api" ext/main.mevl
       - name: colors its samples
         run: |
           bad=0
-          for sample in "$ID"/test/* "$ID"/test/.[!.]*; do
-            case "$sample" in *.paint) continue ;; esac
+          for sample in ext/test/* ext/test/.[!.]*; do
+            case "$sample" in *.paint|*.test|*.out) continue ;; esac
             [ -f "$sample" ] || continue
             if [ ! -f "$sample.paint" ]; then
               echo "::error::$sample has no .paint to compare with"; bad=1; continue
             fi
-            mide ext paint "$ID" "$sample" | diff -u "$sample.paint" - || bad=1
+            mide ext paint ext "$sample" | diff -u "$sample.paint" - || bad=1
           done
           exit $bad
+      - name: does what its tests say
+        run: |
+          # only an extension with test scripts has tests to run
+          set -- ext/test/*.test
+          [ -f "$1" ] || exit 0
+          mide ext test ext
+      - name: its program's own tests pass
+        run: |
+          # only an extension with a test/unit/all.mevl has them
+          [ -f ext/test/unit/all.mevl ] || exit 0
+          mevl run --use ext ext/test/unit/all.mevl
 
   # the one check the main branch requires
   gate:

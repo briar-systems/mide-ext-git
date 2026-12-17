@@ -1,0 +1,9 @@
+use test.unit.check
+use test.unit.status_test
+use test.unit.refs_test
+use test.unit.log_test
+use test.unit.lanes_test
+use test.unit.diff_test
+use test.unit.rebase_test
+use test.unit.actions_test
+check.finish()
