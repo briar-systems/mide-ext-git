@@ -18,7 +18,7 @@ concurrency:
 
 env:
   # the releases the extension is checked with
-  MIDE_VERSION: 0.2.0
+  MIDE_VERSION: 0.2.1
   MEVL_VERSION: 0.4.0
 
 jobs:
