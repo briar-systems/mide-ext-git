@@ -22,7 +22,7 @@ mide ext run test/unit/all.mevl        # the tests
 sh test/unit/make.sh                   # rebuilds the git output they read, in test/unit/fixtures
 mide ext run test/unit/draw.mevl       # redraws the graphs they compare with, after a lane change
 mide ext run test/unit/embed.mevl      # puts the fixtures in test/unit/fixtures.mevl, after either
-sh test/unit/rebase.sh                 # runs a planned rebase in a throwaway repository
+sh test/unit/rebase.sh                 # runs a planned rebase in a throwaway repository, with mide 0.3.1 or later
 mide ext test .                        # plays test/*.test against test/*.out
 MIDE=mide sh test/steps/make.sh        # writes test/*.test from test/steps/*.steps and real git
 ```

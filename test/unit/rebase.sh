@@ -16,7 +16,7 @@ base=$(git rev-parse HEAD~5)
 
 # the list, as the planner reads it
 cd "$root"
-printf 'use lib.rebase\nuse std.console\nuse std.text\nconsole.write(text.join(rebase.range_args("%s"), "\\n"))\n' "$base" | mevl run - > "$work/range"
+printf '%s\n' "$base" | mide ext run test/unit/rebase_range.mevl > "$work/range"
 cd "$work/r" && tr '\n' '\0' < "$work/range" | xargs -0 git > "$work/list"
 
 # a change left in the folder is stashed around the rebase
@@ -25,22 +25,7 @@ printf "left\n" >> base.txt
 # the edits: five reworded with quotes and lines, three dropped, four squashed into two,
 # one fixed up into five, and five moved first
 cd "$root"
-mevl run - > "$work/plan" <<MEVL
-use lib.rebase
-use std.console
-use std.file
-use std.text
-var s: []rebase.step = rebase.listed(file.read("$work/list"))
-s[5].action = "reword"
-s[5].reword = "five's 'new' \"name\"\n\n  indented \\\\ line\n\$HOME \`x\` %s"
-s[3].action = "drop"
-s[4].action = "squash"
-s[1].action = "fixup"
-var order: []rebase.step = [s[5], s[1], s[2], s[3], s[4]]
-var p: rebase.plan = rebase.make("$base", order)
-if p.problem != "" do fail p.problem end
-console.write(p.env["GIT_SEQUENCE_EDITOR"] + "\0" + text.join(p.args, "\0"))
-MEVL
+printf '%s\n%s\n' "$base" "$work/list" | mide ext run test/unit/rebase_plan.mevl > "$work/plan"
 cd "$work/r"
 editor=$(tr '\0' '\n' < "$work/plan" | head -n 1)
 tail -c +$((${#editor} + 2)) "$work/plan" | GIT_SEQUENCE_EDITOR="$editor" xargs -0 git
