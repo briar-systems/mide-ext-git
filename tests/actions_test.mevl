@@ -1,0 +1,80 @@
+use lib.actions
+use lib.refs
+use tests.check
+
+var H: str = "0123456789abcdef0123456789abcdef01234567"
+
+fun args(c: actions.command) any do
+    if c.problem != "" do ret "refused: {c.problem}" end
+    ret c.args
+end
+
+check.about("actions on a commit")
+check.eq("checkout", args(actions.checkout_commit(H)), ["switch", "--detach", H])
+check.eq("checkout a branch", args(actions.checkout_branch("feat/x")), ["switch", "feat/x"])
+check.eq("checkout a remote's branch", args(actions.checkout_remote("origin/feat", "feat")), ["switch", "--track", "--create", "feat", "origin/feat"])
+check.eq("branch here", args(actions.branch_here("topic", H)), ["branch", "topic", H])
+check.eq("cherry-pick", args(actions.cherry_pick(H, false)), ["cherry-pick", H])
+check.eq("cherry-pick a merge", args(actions.cherry_pick(H, true)), ["cherry-pick", "--mainline", "1", H])
+check.eq("revert", args(actions.revert(H, false)), ["revert", "--no-edit", H])
+check.eq("revert a merge", args(actions.revert(H, true)), ["revert", "--no-edit", "--mainline", "1", H])
+check.eq("reset soft", args(actions.reset("soft", H)), ["reset", "--soft", H])
+check.eq("reset mixed", args(actions.reset("mixed", H)), ["reset", "--mixed", H])
+check.eq("reset hard", args(actions.reset("hard", H)), ["reset", "--hard", H])
+check.eq("reset of no kind", args(actions.reset("keep", H)), "refused: keep is no kind of reset")
+check.eq("tag", args(actions.tag("v1.0", H)), ["tag", "v1.0", H])
+var annotated: actions.command = actions.tag("v1.0", H, "the first\n\nrelease")
+check.eq("annotated tag", args(annotated), ["tag", "--annotate", "--file=-", "v1.0", H])
+check.eq("annotated tag reads its message", annotated.input, "the first\n\nrelease")
+
+check.about("names that are refused")
+check.eq("an option for a hash", args(actions.checkout_commit("--orphan")), "refused: --orphan is no commit")
+check.eq("a short hash", args(actions.checkout_commit("abc")), "refused: abc is no commit")
+check.eq("an option for a name", args(actions.branch_here("-f", H)), "refused: -f starts with a dash")
+check.eq("a space", args(actions.branch_here("a b", H)), "refused: a b holds a space or a control")
+check.eq("two dots", args(actions.tag("a..b", H)), "refused: a..b holds what a name cannot")
+check.eq("a colon", args(actions.merge("a:b")), "refused: a:b holds :")
+check.eq("a lock", args(actions.branch_here("x.lock", H)), "refused: x.lock cannot end so")
+check.eq("nothing", args(actions.branch_here("", H)), "refused: a name is needed")
+
+check.about("actions on a branch")
+var origin:  refs.remote   = refs.remote{ name: "origin" }
+var fork:    refs.remote   = refs.remote{ name: "origin/fork" }
+var remotes: []refs.remote = [origin, fork]
+var main:    refs.branch   = refs.branch{ name: "main", ref: "refs/heads/main", head: true, upstream: "refs/remotes/origin/main", far: "origin", far_ref: "refs/heads/main" }
+var feat:    refs.branch   = refs.branch{ name: "feat", ref: "refs/heads/feat", upstream: "refs/remotes/origin/feat", far: "origin", far_ref: "refs/heads/feat" }
+var lone:    refs.branch   = refs.branch{ name: "lone", ref: "refs/heads/lone" }
+var theirs:  refs.branch   = refs.branch{ name: "origin/fork/x", ref: "refs/remotes/origin/fork/x", remote: true }
+check.eq("merge into HEAD", args(actions.merge("feat")), ["merge", "--no-edit", "feat"])
+check.eq("rebase HEAD onto", args(actions.rebase_onto("origin/main")), ["rebase", "origin/main"])
+check.eq("delete", args(actions.delete_branch(feat, false, remotes)), ["branch", "--delete", "feat"])
+check.eq("delete by force", args(actions.delete_branch(feat, true, remotes)), ["branch", "--delete", "--force", "feat"])
+check.eq("delete what is checked out", args(actions.delete_branch(main, false, remotes)), "refused: main is checked out")
+check.eq("delete a remote's, the longest remote first", args(actions.delete_branch(theirs, false, remotes)), ["push", "origin/fork", "--delete", "x"])
+check.eq("push to its upstream", args(actions.push(feat, "origin")), ["push", "origin", "refs/heads/feat:refs/heads/feat"])
+check.eq("push a branch that follows nothing", args(actions.push(lone, "origin")), ["push", "--set-upstream", "origin", "lone"])
+check.eq("push with no remote", args(actions.push(lone, "")), "refused: there is no remote to push lone to")
+check.eq("pull the branch checked out", args(actions.pull(main)), ["pull", "--ff-only", "origin", "refs/heads/main"])
+check.eq("pull another branch", args(actions.pull(feat)), ["fetch", "origin", "refs/heads/feat:refs/heads/feat"])
+check.eq("pull what follows nothing", args(actions.pull(lone)), "refused: lone follows nothing")
+check.eq("pull a remote's", args(actions.pull(theirs)), "refused: origin/fork/x is a remote's")
+
+check.about("actions on a stash")
+check.eq("apply", args(actions.stash("apply", "stash@\{2}")), ["stash", "apply", "stash@\{2}"])
+check.eq("pop", args(actions.stash("pop", "stash@\{0}")), ["stash", "pop", "stash@\{0}"])
+check.eq("drop", args(actions.stash("drop", "stash@\{10}")), ["stash", "drop", "stash@\{10}"])
+check.eq("no stash", args(actions.stash("drop", "stash@\{x}")), "refused: stash@\{x} is no stash")
+check.eq("nothing done", args(actions.stash("show", "stash@\{0}")), "refused: show is nothing done with a stash")
+
+check.about("actions on a hunk")
+var staged: actions.command = actions.stage_hunk("patch\n")
+check.eq("stage", [args(staged), staged.input], [["apply", "--cached", "-"], "patch\n"])
+check.eq("unstage", args(actions.unstage_hunk("p")), ["apply", "--cached", "--reverse", "-"])
+check.eq("discard", args(actions.discard_hunk("p")), ["apply", "--reverse", "-"])
+
+check.about("going on after a stop")
+var cont: actions.command = actions.go_on("rebase", "continue")
+check.eq("continue", args(cont), ["-c", "core.editor=true", "rebase", "--continue"])
+check.eq("continue with no editor", cont.env["GIT_EDITOR"], "true")
+check.eq("abort a merge", args(actions.go_on("merge", "abort")), ["-c", "core.editor=true", "merge", "--abort"])
+check.eq("skip a merge", args(actions.go_on("merge", "skip")), "refused: a merge cannot skip")

@@ -1,0 +1,19 @@
+use lib.log
+use std.file
+use tests.check
+
+check.about("log")
+var cs: []log.commit = log.parse(file.read("tests/fixtures/feature.log"))
+check.eq("count", cs.len, 7)
+var top: log.commit = cs[1]
+check.eq("subject", top.subject, "m2")
+check.eq("author", [top.author, top.email], ["Ada", "ada@example.com"])
+check.eq("date", top.date, 1700000900)
+check.eq("labels", [top.labels[1].name, top.labels[1].head, top.labels[2].name, top.labels[2].kind], ["main", true, "v1.0", "tag"])
+check.eq("merge parents", cs[3].parents.len, 2)
+check.eq("root", cs[7].parents.len, 0)
+check.eq("search a subject", log.search(cs, "MERGE"), [3])
+check.eq("search a hash", log.search(cs, top.oid[..7]), [1])
+check.eq("search an author", log.search(cs, "ada").len, 7)
+check.eq("args over all", log.args(true, 500), ["log", "--topo-order", "-z", "--decorate=full", "--format={log.FORMAT}", "--max-count=500", "--all", "--"])
+check.eq("args of HEAD", log.args(false)[6], "HEAD")
