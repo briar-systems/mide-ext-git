@@ -109,6 +109,8 @@ fun width() num do
         if r.cells.len > w do w = r.cells.len end
     end
     if w > WIDEST do w = WIDEST end
+    # as wide as its header at least
+    if w < 5 do w = 5 end
     ret w
 end
 

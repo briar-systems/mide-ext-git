@@ -17,7 +17,7 @@ read untracked true
 view git.rebase "Git: Rebase" main
   columns Action/7 Commit/8 Message/fill
 view git.graph "Git: Graph" main count 0
-  columns Graph/1 Message/fill Author/12 Date/10 Commit/7
+  columns Graph/5 Message/fill Author/12 Date/10 Commit/7
 view git.changes "Git 3"
 > row main/head " → " origin/main/remote "  ↑7"/muted id head
   row faef10d/muted " main: r3" id commit:faef10db962a7e392a6be49a32cf95b799b68972
