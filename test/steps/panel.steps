@@ -1,0 +1,14 @@
+# the panel: where the branch stands, the sections with their counts, and what is done
+# from it
+run git.show
+fold git.changes sec:branches
+choose git.changes "staged:new name.txt"
+choose git.changes changed:nums.txt
+run git.stage
+choose git.changes "stash:stash@{0}"
+run git.stash_apply
+run git.commit
+write
+| a message
+|
+| of two paragraphs

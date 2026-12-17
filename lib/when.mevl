@@ -1,0 +1,36 @@
+# dates from unix seconds, in UTC, as git gives them with %at
+
+use std.math
+
+fun two(n: num) str do
+    if n < 10 do ret "0{n}" end
+    ret "{n}"
+end
+
+# the year, month and day of a count of days since 1970-01-01
+fun civil(days: num) []num do
+    var z:   num = days + 719468
+    var era: num = math.floor(z / 146097)
+    var doe: num = z - era * 146097
+    var yoe: num = math.floor((doe - math.floor(doe / 1460) + math.floor(doe / 36524) - math.floor(doe / 146096)) / 365)
+    var doy: num = doe - (365 * yoe + math.floor(yoe / 4) - math.floor(yoe / 100))
+    var mp:  num = math.floor((5 * doy + 2) / 153)
+    var d:   num = doy - math.floor((153 * mp + 2) / 5) + 1
+    var m:   num = mp + 3
+    if mp >= 10 do m = mp - 9 end
+    var y: num = yoe + era * 400
+    if m <= 2 do y = y + 1 end
+    ret [y, m, d]
+end
+
+# "2026-12-16"
+fun day(seconds: num) str do
+    var c: []num = civil(math.floor(seconds / 86400))
+    ret "{c[1]}-{two(c[2])}-{two(c[3])}"
+end
+
+# "2026-12-16 14:05"
+fun minute(seconds: num) str do
+    var s: num = seconds - math.floor(seconds / 86400) * 86400
+    ret "{day(seconds)} {two(math.floor(s / 3600))}:{two(math.floor((s % 3600) / 60))}"
+end

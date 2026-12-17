@@ -1,0 +1,291 @@
+> start
+watch .git/index
+watch .git/HEAD
+watch .git/refs
+read poll 5
+read recent 10
+start git -c core.quotepath=false --no-optional-locks status --porcelain=v2 --branch --show-stash -z
+start git -c core.quotepath=false --no-optional-locks diff --numstat -z
+start git -c core.quotepath=false --no-optional-locks diff --cached --numstat -z -M
+start git -c core.quotepath=false --no-optional-locks log --topo-order --max-count=10 -z --format=%H%x00%P%x00%D%x00%an%x00%ae%x00%at%x00%s HEAD --
+start git -c core.quotepath=false --no-optional-locks describe --tags --long HEAD
+start git -c core.quotepath=false --no-optional-locks stash list -z --format=%gd%x00%H%x00%at%x00%gs
+start git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads
+start git -c core.quotepath=false --no-optional-locks remote -v
+start git -c core.quotepath=false --no-optional-locks rev-parse --git-path rebase-merge/head-name --git-path rebase-apply/head-name --git-path MERGE_HEAD --git-path CHERRY_PICK_HEAD --git-path REVERT_HEAD
+read untracked true
+view git.rebase "Git: Rebase" main
+  columns Action/7 Commit/8 Message/fill
+view git.graph "Git: Graph" main count 0
+  columns Graph/1 Message/fill Author/12 Date/10 Commit/7
+view git.changes "Git 3"
+  row main/head " → " origin/main/remote "  ↑7"/muted id head
+  row faef10d/muted " main: r3" id commit:faef10db962a7e392a6be49a32cf95b799b68972
+  row v0.2/tag id tag:v0.2
+  head Staged "  1"/muted id sec:staged
+    row "old.txt → new name.txt" id "staged:new name.txt" mark R tone changed
+  head Changes "  1"/muted "  +2"/added " −2"/removed id sec:changed
+    row nums.txt "  +2"/added " −2"/removed id changed:nums.txt mark M tone changed
+  head Untracked "  1"/muted id sec:new
+    row "new file.txt" id "new:new file.txt" mark ? tone added
+  head Stashes "  1"/muted id sec:stashes
+>   row stash@{0}/muted " WIP on main: faef10d main: r3" id stash:stash@{0}
+  head Branches "  3"/muted id sec:branches folded
+  head "Recent commits" "  8"/muted id sec:recent
+    row faef10d/muted " main: r3" id commit:faef10db962a7e392a6be49a32cf95b799b68972
+    row 406b396/muted " main: r2" id commit:406b39623d65ce57a5a72c75af2cf40d89b624d9
+    row 5760989/muted " main: r1" id commit:5760989d3accab5a5063dad2d67f9e25e912f510
+    row 2f338a0/muted " Merge feat" id commit:2f338a0dde546bd26bc4bea753424ae0c155d5c4
+    row 0b47649/muted " feat: two" id commit:0b476490acfab76989b93e16a8667c0c3262d76c
+    row c44df10/muted " feat: one" id commit:c44df10cc03d0a5573feba1689f7827e0aec02e8
+    row 62b15a0/muted " main: five" id commit:62b15a091d15a0aebafecb18d8f6326514f2007c
+    row 7cdabd7/muted " base: numbers and a" id commit:7cdabd710e87110d076501311f2080d85cd7c50e
+  head Remotes "  1"/muted id sec:remotes folded
+status "main ↑7"
+> run git.graph_open
+read graph all
+show git.graph focus
+read graph_limit 20000
+start git -c core.quotepath=false --no-optional-locks log --topo-order -z --decorate=full --format=%H%x00%P%x00%D%x00%an%x00%ae%x00%at%x00%s --max-count=20000 --exclude=refs/stash --all --
+start git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads refs/remotes
+start git -c core.quotepath=false --no-optional-locks remote -v
+view git.graph "Git: Graph" main count 9
+  columns Graph/5 Message/fill Author/12 Date/10 Commit/7
+> 1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"*^ | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
+  2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
+  3 row ●/lane1 | "main: r1"* | Ada | 2023-11-14 | 5760989/muted id 5760989d3accab5a5063dad2d67f9e25e912f510
+  4 row ●/lane1 ─╮/lane2 | "Merge feat"* | Ada | 2023-11-14 | 2f338a0/muted id 2f338a0dde546bd26bc4bea753424ae0c155d5c4
+  5 row │/lane1 " " ●/lane2 | origin/feat/remote* " " feat/ref* " " "feat: two"* | Ada | 2023-11-14 | 0b47649/muted id 0b476490acfab76989b93e16a8667c0c3262d76c
+  6 row │/lane1 " " ●/lane2 | "feat: one"* | Ada | 2023-11-14 | c44df10/muted id c44df10cc03d0a5573feba1689f7827e0aec02e8
+  7 row │/lane1 " " │/lane2 " " ●/lane3 | side/ref* " " "side: s"* | Ada | 2023-11-14 | 5b2f469/muted id 5b2f46955cd59cb4d4164d5c9ea6b73dfe17df0c
+  8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
+  9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
+> move git.graph 3 1
+keep git.graph "all\n5760989d3accab5a5063dad2d67f9e25e912f510"
+view git.graph "Git: Graph" main count 9
+  columns Graph/5 Message/fill Author/12 Date/10 Commit/7
+  1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"* | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
+  2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
+> 3 row ●/lane1 | "main: r1"*^ | Ada | 2023-11-14 | 5760989/muted id 5760989d3accab5a5063dad2d67f9e25e912f510
+  4 row ●/lane1 ─╮/lane2 | "Merge feat"* | Ada | 2023-11-14 | 2f338a0/muted id 2f338a0dde546bd26bc4bea753424ae0c155d5c4
+  5 row │/lane1 " " ●/lane2 | origin/feat/remote* " " feat/ref* " " "feat: two"* | Ada | 2023-11-14 | 0b47649/muted id 0b476490acfab76989b93e16a8667c0c3262d76c
+  6 row │/lane1 " " ●/lane2 | "feat: one"* | Ada | 2023-11-14 | c44df10/muted id c44df10cc03d0a5573feba1689f7827e0aec02e8
+  7 row │/lane1 " " │/lane2 " " ●/lane3 | side/ref* " " "side: s"* | Ada | 2023-11-14 | 5b2f469/muted id 5b2f46955cd59cb4d4164d5c9ea6b73dfe17df0c
+  8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
+  9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
+  detail
+  button Checkout command git.graph_checkout
+  button "Branch here" command git.graph_branch
+  button Cherry-pick command git.graph_pick
+  button Revert command git.graph_revert
+  button "Reset here" command git.graph_reset
+  button Tag command git.graph_tag
+  button "Copy hash" command git.graph_copy
+  button "Rebase from here" command git.graph_rebase
+    head "main: r1"
+    row "Author  "/muted "Ada <ada@example.com>"
+    row "Date    "/muted "2023-11-14 22:20"
+  > row "Commit  "/muted 5760989d3accab5a5063dad2d67f9e25e912f510 id copy:5760989d3accab5a5063dad2d67f9e25e912f510
+    row "Parent  "/muted "2f338a0 Merge feat" id parent:2f338a0dde546bd26bc4bea753424ae0c155d5c4
+> wait 0.2
+start git -c core.quotepath=false --no-optional-locks show -s --format=%B 5760989d3accab5a5063dad2d67f9e25e912f510
+start git -c core.quotepath=false --no-optional-locks diff-tree -r --numstat -z -M --no-commit-id 2f338a0dde546bd26bc4bea753424ae0c155d5c4 5760989d3accab5a5063dad2d67f9e25e912f510
+start git -c core.quotepath=false --no-optional-locks for-each-ref --contains 5760989d3accab5a5063dad2d67f9e25e912f510 --format=%(refname) refs/heads refs/remotes
+view git.graph "Git: Graph" main count 9
+  columns Graph/5 Message/fill Author/12 Date/10 Commit/7
+  1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"* | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
+  2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
+> 3 row ●/lane1 | "main: r1"*^ | Ada | 2023-11-14 | 5760989/muted id 5760989d3accab5a5063dad2d67f9e25e912f510
+  4 row ●/lane1 ─╮/lane2 | "Merge feat"* | Ada | 2023-11-14 | 2f338a0/muted id 2f338a0dde546bd26bc4bea753424ae0c155d5c4
+  5 row │/lane1 " " ●/lane2 | origin/feat/remote* " " feat/ref* " " "feat: two"* | Ada | 2023-11-14 | 0b47649/muted id 0b476490acfab76989b93e16a8667c0c3262d76c
+  6 row │/lane1 " " ●/lane2 | "feat: one"* | Ada | 2023-11-14 | c44df10/muted id c44df10cc03d0a5573feba1689f7827e0aec02e8
+  7 row │/lane1 " " │/lane2 " " ●/lane3 | side/ref* " " "side: s"* | Ada | 2023-11-14 | 5b2f469/muted id 5b2f46955cd59cb4d4164d5c9ea6b73dfe17df0c
+  8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
+  9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
+  detail
+  button Checkout command git.graph_checkout
+  button "Branch here" command git.graph_branch
+  button Cherry-pick command git.graph_pick
+  button Revert command git.graph_revert
+  button "Reset here" command git.graph_reset
+  button Tag command git.graph_tag
+  button "Copy hash" command git.graph_copy
+  button "Rebase from here" command git.graph_rebase
+    head "main: r1"
+    row "Author  "/muted "Ada <ada@example.com>"
+    row "Date    "/muted "2023-11-14 22:20"
+  > row "Commit  "/muted 5760989d3accab5a5063dad2d67f9e25e912f510 id copy:5760989d3accab5a5063dad2d67f9e25e912f510
+    row "Parent  "/muted "2f338a0 Merge feat" id parent:2f338a0dde546bd26bc4bea753424ae0c155d5c4
+    row "In      "/muted main/ref " "
+    head Files "  1"/muted "  +1"/added " −0"/removed
+      row r1.txt "  +1"/added " −0"/removed id file:r1.txt
+> press git.graph "Rebase from here"
+command git.graph_rebase
+start git -c core.quotepath=false --no-optional-locks merge-base --is-ancestor 5760989d3accab5a5063dad2d67f9e25e912f510 HEAD
+start git -c core.quotepath=false --no-optional-locks log --reverse --topo-order -z --format=%H%x00%P%x00%s%x00%B 5760989d3accab5a5063dad2d67f9e25e912f510..HEAD --
+show git.rebase focus
+view git.rebase "Git: Rebase onto 5760989" main
+  columns Action/7 Commit/8 Message/fill
+> row pick | 406b396/muted | "main: r2" id 406b39623d65ce57a5a72c75af2cf40d89b624d9
+  row pick | faef10d/muted | "main: r3" id faef10db962a7e392a6be49a32cf95b799b68972
+  detail
+  button Pick command git.plan_pick
+  button Reword command git.plan_reword
+  button Squash command git.plan_squash
+  button Fixup command git.plan_fixup
+  button Drop command git.plan_drop
+  button "Move up" command git.plan_up
+  button "Move down" command git.plan_down
+  button Apply command git.plan_apply
+  button Cancel command git.plan_cancel
+    head "The todo, oldest first"
+    row "pick 406b39623d65ce57a5a72c75af2cf40d89b624d9"
+    row "pick faef10db962a7e392a6be49a32cf95b799b68972"
+> move git.rebase 2
+view git.rebase "Git: Rebase onto 5760989" main
+  columns Action/7 Commit/8 Message/fill
+  row pick | 406b396/muted | "main: r2" id 406b39623d65ce57a5a72c75af2cf40d89b624d9
+> row pick | faef10d/muted | "main: r3" id faef10db962a7e392a6be49a32cf95b799b68972
+  detail
+  button Pick command git.plan_pick
+  button Reword command git.plan_reword
+  button Squash command git.plan_squash
+  button Fixup command git.plan_fixup
+  button Drop command git.plan_drop
+  button "Move up" command git.plan_up
+  button "Move down" command git.plan_down
+  button Apply command git.plan_apply
+  button Cancel command git.plan_cancel
+    head "The todo, oldest first"
+    row "pick 406b39623d65ce57a5a72c75af2cf40d89b624d9"
+    row "pick faef10db962a7e392a6be49a32cf95b799b68972"
+> run git.plan_squash
+view git.rebase "Git: Rebase onto 5760989" main
+  columns Action/7 Commit/8 Message/fill
+  row pick | 406b396/muted | "main: r2" id 406b39623d65ce57a5a72c75af2cf40d89b624d9
+> row squash/changed | faef10d/muted | "main: r3" id faef10db962a7e392a6be49a32cf95b799b68972
+  detail
+  button Pick command git.plan_pick
+  button Reword command git.plan_reword
+  button Squash command git.plan_squash
+  button Fixup command git.plan_fixup
+  button Drop command git.plan_drop
+  button "Move up" command git.plan_up
+  button "Move down" command git.plan_down
+  button Apply command git.plan_apply
+  button Cancel command git.plan_cancel
+    head "The todo, oldest first"
+    row "pick 406b39623d65ce57a5a72c75af2cf40d89b624d9"
+    row "fixup faef10db962a7e392a6be49a32cf95b799b68972" tone changed
+    row "exec: amend the message"
+> run git.plan_up
+view git.rebase "Git: Rebase onto 5760989" main
+  columns Action/7 Commit/8 Message/fill
+> row squash/changed | faef10d/muted | "main: r3" id faef10db962a7e392a6be49a32cf95b799b68972
+  row pick | 406b396/muted | "main: r2" id 406b39623d65ce57a5a72c75af2cf40d89b624d9
+  detail
+  button Pick command git.plan_pick
+  button Reword command git.plan_reword
+  button Squash command git.plan_squash
+  button Fixup command git.plan_fixup
+  button Drop command git.plan_drop
+  button "Move up" command git.plan_up
+  button "Move down" command git.plan_down
+  button Apply command git.plan_apply off "main: r3 has no commit before it to fold into"
+  button Cancel command git.plan_cancel
+    row "main: r3 has no commit before it to fold into" tone error
+> run git.plan_down
+view git.rebase "Git: Rebase onto 5760989" main
+  columns Action/7 Commit/8 Message/fill
+  row pick | 406b396/muted | "main: r2" id 406b39623d65ce57a5a72c75af2cf40d89b624d9
+> row squash/changed | faef10d/muted | "main: r3" id faef10db962a7e392a6be49a32cf95b799b68972
+  detail
+  button Pick command git.plan_pick
+  button Reword command git.plan_reword
+  button Squash command git.plan_squash
+  button Fixup command git.plan_fixup
+  button Drop command git.plan_drop
+  button "Move up" command git.plan_up
+  button "Move down" command git.plan_down
+  button Apply command git.plan_apply
+  button Cancel command git.plan_cancel
+    head "The todo, oldest first"
+    row "pick 406b39623d65ce57a5a72c75af2cf40d89b624d9"
+    row "fixup faef10db962a7e392a6be49a32cf95b799b68972" tone changed
+    row "exec: amend the message"
+> move git.rebase 1
+view git.rebase "Git: Rebase onto 5760989" main
+  columns Action/7 Commit/8 Message/fill
+> row pick | 406b396/muted | "main: r2" id 406b39623d65ce57a5a72c75af2cf40d89b624d9
+  row squash/changed | faef10d/muted | "main: r3" id faef10db962a7e392a6be49a32cf95b799b68972
+  detail
+  button Pick command git.plan_pick
+  button Reword command git.plan_reword
+  button Squash command git.plan_squash
+  button Fixup command git.plan_fixup
+  button Drop command git.plan_drop
+  button "Move up" command git.plan_up
+  button "Move down" command git.plan_down
+  button Apply command git.plan_apply
+  button Cancel command git.plan_cancel
+    head "The todo, oldest first"
+    row "pick 406b39623d65ce57a5a72c75af2cf40d89b624d9"
+    row "fixup faef10db962a7e392a6be49a32cf95b799b68972" tone changed
+    row "exec: amend the message"
+> run git.plan_reword
+ask lines "Reword 406b396" start "main: r2"
+> write
+view git.rebase "Git: Rebase onto 5760989" main
+  columns Action/7 Commit/8 Message/fill
+> row reword/note | 406b396/muted | "main: r2 and r3" id 406b39623d65ce57a5a72c75af2cf40d89b624d9
+  row squash/changed | faef10d/muted | "main: r3" id faef10db962a7e392a6be49a32cf95b799b68972
+  detail
+  button Pick command git.plan_pick
+  button Reword command git.plan_reword
+  button Squash command git.plan_squash
+  button Fixup command git.plan_fixup
+  button Drop command git.plan_drop
+  button "Move up" command git.plan_up
+  button "Move down" command git.plan_down
+  button Apply command git.plan_apply
+  button Cancel command git.plan_cancel
+    head "The todo, oldest first"
+    row "pick 406b39623d65ce57a5a72c75af2cf40d89b624d9"
+    row "fixup faef10db962a7e392a6be49a32cf95b799b68972" tone changed
+    row "exec: amend the message"
+> run git.plan_apply
+confirm "rebase 2 commits as planned?"
+> answer
+start git -c core.quotepath=false -c "sequence.editor=printf '%s\\n' 'pick 406b39623d65ce57a5a72c75af2cf40d89b624d9' 'fixup faef10db962a7e392a6be49a32cf95b799b68972' 'exec printf '\\''%s\\n'\\'' '\\''main: r2 and r3'\\'' '\\'''\\'' '\\''it'\\''\\'\\'''\\''s \"quoted\", and $HOME stays'\\'' '\\'''\\'' '\\''main: r3'\\'' | git commit --amend --only --allow-empty --quiet --file=-' >" rebase --interactive --autostash 5760989d3accab5a5063dad2d67f9e25e912f510 env "GIT_SEQUENCE_EDITOR=printf '%s\\n' 'pick 406b39623d65ce57a5a72c75af2cf40d89b624d9' 'fixup faef10db962a7e392a6be49a32cf95b799b68972' 'exec printf '\\''%s\\n'\\'' '\\''main: r2 and r3'\\'' '\\'''\\'' '\\''it'\\''\\'\\'''\\''s \"quoted\", and $HOME stays'\\'' '\\'''\\'' '\\''main: r3'\\'' | git commit --amend --only --allow-empty --quiet --file=-' >"
+say rebased
+read graph_limit 20000
+read recent 10
+start git -c core.quotepath=false --no-optional-locks log --topo-order -z --decorate=full --format=%H%x00%P%x00%D%x00%an%x00%ae%x00%at%x00%s --max-count=20000 --exclude=refs/stash --all --
+start git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads refs/remotes
+start git -c core.quotepath=false --no-optional-locks remote -v
+start git -c core.quotepath=false --no-optional-locks status --porcelain=v2 --branch --show-stash -z
+start git -c core.quotepath=false --no-optional-locks diff --numstat -z
+start git -c core.quotepath=false --no-optional-locks diff --cached --numstat -z -M
+start git -c core.quotepath=false --no-optional-locks log --topo-order --max-count=10 -z --format=%H%x00%P%x00%D%x00%an%x00%ae%x00%at%x00%s HEAD --
+start git -c core.quotepath=false --no-optional-locks describe --tags --long HEAD
+start git -c core.quotepath=false --no-optional-locks stash list -z --format=%gd%x00%H%x00%at%x00%gs
+start git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads
+start git -c core.quotepath=false --no-optional-locks remote -v
+start git -c core.quotepath=false --no-optional-locks rev-parse --git-path rebase-merge/head-name --git-path rebase-apply/head-name --git-path MERGE_HEAD --git-path CHERRY_PICK_HEAD --git-path REVERT_HEAD
+read untracked true
+start git -c core.quotepath=false --no-optional-locks show -s --format=%B 5760989d3accab5a5063dad2d67f9e25e912f510
+start git -c core.quotepath=false --no-optional-locks diff-tree -r --numstat -z -M --no-commit-id 2f338a0dde546bd26bc4bea753424ae0c155d5c4 5760989d3accab5a5063dad2d67f9e25e912f510
+start git -c core.quotepath=false --no-optional-locks for-each-ref --contains 5760989d3accab5a5063dad2d67f9e25e912f510 --format=%(refname) refs/heads refs/remotes
+view git.rebase "Git: Rebase" main
+  columns Action/7 Commit/8 Message/fill
+  detail
+  button Pick command git.plan_pick
+  button Reword command git.plan_reword
+  button Squash command git.plan_squash
+  button Fixup command git.plan_fixup
+  button Drop command git.plan_drop
+  button "Move up" command git.plan_up
+  button "Move down" command git.plan_down
+  button Apply command git.plan_apply off "nothing is planned"
+  button Cancel command git.plan_cancel
+    head "The todo, oldest first"

@@ -19,6 +19,9 @@ cd "$root"
 printf 'use lib.rebase\nuse std.console\nuse std.text\nconsole.write(text.join(rebase.range_args("%s"), "\\n"))\n' "$base" | mevl run - > "$work/range"
 cd "$work/r" && tr '\n' '\0' < "$work/range" | xargs -0 git > "$work/list"
 
+# a change left in the folder is stashed around the rebase
+printf "left\n" >> base.txt
+
 # the edits: five reworded with quotes and lines, three dropped, four squashed into two,
 # one fixed up into five, and five moved first
 cd "$root"
@@ -49,4 +52,5 @@ if [ "$got" != "$want" ]; then
     exit 1
 fi
 [ "$(git ls-files | tr '\n' ' ')" = "base.txt five.txt four.txt one.txt two.txt " ] || { git ls-files; exit 1; }
+[ "$(git diff --name-only)" = "base.txt" ] || { echo "the change in the folder was lost"; exit 1; }
 echo "rebase: ok"

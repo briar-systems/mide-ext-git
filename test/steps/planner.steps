@@ -1,0 +1,18 @@
+# the rebase planner: the commits after a base, each given an action and moved, and the
+# rebase that runs them with no editor
+run git.graph_open
+move git.graph 3 1
+wait 0.2
+press git.graph "Rebase from here"
+move git.rebase 2
+run git.plan_squash
+run git.plan_up
+run git.plan_down
+move git.rebase 1
+run git.plan_reword
+write
+| main: r2 and r3
+|
+| it's "quoted", and $HOME stays
+run git.plan_apply
+answer

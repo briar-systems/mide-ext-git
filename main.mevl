@@ -1,261 +1,41 @@
-# git: what changed in the folder, in a panel, and the commands that act on it
+# git: a panel of where the branch stands and what changed, a graph of the commits with
+# what is done with them, diffs whose hunks are staged one at a time, and a planner of
+# interactive rebases
 #
-# every git command is run apart from the editor and its answer taken when it ends, so
-# nothing here waits. what the panel shows is what `git status` last said.
+# what reads git's output and makes its command lines is in lib, apart from the editor,
+# and tested in test/unit. the views are lib/panel, lib/graph, lib/pages and lib/planner.
 
-use mide.command
-use mide.editor
+use lib.git
+use lib.graph
+use lib.pages
+use lib.panel
+use lib.planner
 use mide.event
 use mide.menu
-use mide.process
 use mide.setting
-use lib.status
 use mide.view
-use std.text
-
-var PANEL: str = "git.changes"
 
 setting.add(setting.spec{ key: "untracked", kind: "flag", flag: true, about: "list the files git does not track" })
 setting.add(setting.spec{ key: "poll", kind: "number", number: 5, least: 0, most: 3600, about: "the seconds between looks at the folder while the panel is on screen, 0 for never" })
+setting.add(setting.spec{ key: "recent", kind: "number", number: 10, least: 0, most: 100, about: "how many recent commits the panel lists" })
+setting.add(setting.spec{ key: "graph", kind: "choice", text: "all", about: "what the graph shows when it opens", choices: [
+    setting.choice{ name: "all", about: "every branch, remote and tag" },
+    setting.choice{ name: "head", about: "the commits of HEAD alone" }
+] })
+setting.add(setting.spec{ key: "graph_limit", kind: "number", number: 20000, least: 0, most: 10000000, about: "the most commits the graph reads, 0 for every one" })
 
-var branch: str  = ""     # the branch, or what stands in for one
-var busy:   bool = false  # a status is being read, and another is not started over it
-var again:  bool = false  # something changed while one was read
-
-# run git in the folder and give what it wrote to a function
-fun git(args: []str, then: fun(num, str, str), input: str = "") do
-    var line: []str = ["git", "-c", "core.quotepath=false"]
-    for a in args do line.push(a) end
-    process.run(process.spec{ run: line, input: input, done: then })
-end
-
-# read the folder's state with git, which then neither writes the index nor takes its lock,
-# so a git command run beside the editor never finds the lock held by a look
-fun look(args: []str, then: fun(num, str, str)) do
-    var line: []str = ["--no-optional-locks"]
-    for a in args do line.push(a) end
-    git(line, then)
-end
-
-# how a letter of git's status colors a file
-fun tone(letter: str) str do
-    if letter == "A" or letter == "?" do ret "added" end
-    if letter == "D" do ret "removed" end
-    ret "changed"
-end
-
-fun head(title: str, n: num) view.row do
-    ret view.row{ text: title, detail: "{n}", head: true }
-end
-
-# a section's heading and its files, whose ids say the section and the path
-fun section(rows: []view.row, title: str, kind: str, of: []status.entry) do
-    if of.len == 0 do ret end
-    rows.push(head(title, of.len))
-    for e in of do
-        var said: str = e.path
-        if e.from != "" do said = "{e.from} -> {e.path}" end
-        var r: view.row = view.row{ id: "{kind}:{e.path}", text: said, mark: e.letter, tone: tone(e.letter) }
-        if kind == "clash" do
-            r.mark = "!"
-            r.tone = "error"
-        end
-        rows.push(r)
-    end
-end
-
-# how the branch stands to what it follows, as "ahead 2, behind 1"
-fun far(s: status.state) str do
-    var said: []str = []
-    if s.ahead > 0 do said.push("ahead {s.ahead}") end
-    if s.behind > 0 do said.push("behind {s.behind}") end
-    ret text.join(said, ", ")
-end
-
-# read a status into the rows of the panel
-fun shown(out: str) do
-    var s: status.state = status.parse(out)
-    if not setting.get("untracked") do s.untracked = [] end
-    branch = s.branch
-    if s.detached do branch = "detached at {s.oid[..7]}" end
-    var away: str = far(s)
-
-    var rows: []view.row = []
-    var at:   str        = branch
-    if away != "" do at = "{branch}  {away}" end
-    rows.push(view.row{ text: at, mark: "@", tone: "muted" })
-    section(rows, "Conflicts", "clash", s.conflicts)
-    section(rows, "Staged", "staged", s.staged)
-    section(rows, "Changes", "changed", s.changed)
-    section(rows, "Untracked", "new", s.untracked)
-    view.rows(PANEL, rows)
-
-    var n:     num = status.files(s)
-    var title: str = "Git"
-    if n > 0 do title = "Git {n}" end
-    view.title(PANEL, title)
-    var line: str = branch
-    if away != "" do line = "{branch} ({away})" end
-    editor.status(line)
-end
-
-fun refresh() do
-    if busy do
-        again = true
-        ret
-    end
-    busy = true
-    look(["status", "--porcelain=v2", "--branch", "-z"], fun(code: num, out: str, said: str) do
-        busy = false
-        if code == 0 do
-            shown(out)
-        end
-        or do
-            view.rows(PANEL, [])
-            view.title(PANEL, "Git")
-            editor.status("")
-        end
-        if again do
-            again = false
-            refresh()
-        end
-    end)
-end
-
-# run a git command that changes something, say what went wrong, and read the status again
-fun act(args: []str, good: str = "", input: str = "") do
-    git(args, fun(code: num, out: str, said: str) do
-        if code != 0 do
-            editor.warn(text.trim(said))
-        end
-        or good != "" do
-            editor.say(good)
-        end
-        refresh()
-    end, input)
-end
-
-# the kind and the file of the row the panel is on: "staged", "changed", "new" or "clash"
-fun parts(id: str) []str do
-    var at: num = text.find(id, ":")
-    if at == nil do ret ["", ""] end
-    ret [id[1..at - 1], id[at + 1..id.len]]
-end
-
-fun stage() do
-    var r: []str = parts(view.picked(PANEL))
-    if r[1] == "staged" or r[1] == "" do ret end
-    act(["add", "--", r[2]])
-end
-
-fun unstage() do
-    var r: []str = parts(view.picked(PANEL))
-    if r[1] != "staged" do ret end
-    act(["restore", "--staged", "--", r[2]])
-end
-
-fun discard() do
-    var r: []str = parts(view.picked(PANEL))
-    if r[1] == "changed" do
-        editor.confirm("discard the changes to {r[2]}?", fun() do act(["restore", "--", r[2]]) end)
-    end
-    or r[1] == "new" do
-        editor.confirm("delete the untracked file {r[2]}?", fun() do act(["clean", "-f", "--", r[2]]) end)
-    end
-end
-
-fun commit() do
-    editor.ask("Commit message", "", fun(message: str) do
-        act(["commit", "-F", "-"], "committed", message)
-    end)
-end
-
-fun amend() do
-    look(["log", "-1", "--format=%B"], fun(code: num, out: str, said: str) do
-        if code != 0 do
-            editor.warn(text.trim(said))
-            ret
-        end
-        editor.ask("Amend the last commit", text.trim(out), fun(message: str) do
-            act(["commit", "--amend", "-F", "-"], "amended", message)
-        end)
-    end)
-end
-
-fun switch() do
-    look(["branch", "--format=%(refname:short)"], fun(code: num, out: str, said: str) do
-        var items: []editor.item = []
-        for b in text.split(out, "\n") do
-            if b != "" and b != branch do items.push(editor.item{ id: b, label: b }) end
-        end
-        editor.pick("Switch to branch", items, fun(to: str) do
-            act(["switch", to], "on {to}")
-        end)
-    end)
-end
-
-fun create() do
-    editor.ask("New branch", "", fun(name: str) do
-        act(["switch", "-c", name], "on {name}")
-    end)
-end
-
-# show what changed in a file of the panel
-fun open(id: str) do
-    var r: []str = parts(id)
-    if r[1] == "" do ret end
-    if r[1] == "new" or r[1] == "clash" do
-        editor.open(r[2])
-        ret
-    end
-    var args: []str = ["diff", "--", r[2]]
-    if r[1] == "staged" do args = ["diff", "--cached", "--", r[2]] end
-    look(args, fun(code: num, out: str, said: str) do
-        if code != 0 do
-            editor.warn(text.trim(said))
-            ret
-        end
-        editor.show(editor.page{ name: "git.diff", title: "{r[2]} ({r[1]})", text: out, like: ".diff" })
-    end)
-end
-
-fun file() do
-    var r: []str = parts(view.picked(PANEL))
-    if r[2] != "" do editor.open(r[2]) end
-end
-
-view.add(view.spec{
-    name: PANEL,
-    title: "Git",
-    side: "left",
-    empty: "nothing to show: the folder is in no git repository",
-    pick: open
-})
-
-command.add(command.spec{ name: "git.show", title: "Git: Show the Panel", keys: "ctrl+shift+g", run: fun() do
-    view.show(PANEL)
-    refresh()
-end })
-command.add(command.spec{ name: "git.refresh", title: "Git: Read the Status Again", run: refresh })
-command.add(command.spec{ name: "git.stage", title: "Git: Stage the File", keys: "s", at: PANEL, hint: "stage", run: stage })
-command.add(command.spec{ name: "git.unstage", title: "Git: Unstage the File", keys: "u", at: PANEL, hint: "unstage", run: unstage })
-command.add(command.spec{ name: "git.stage_all", title: "Git: Stage Everything", keys: "a", at: PANEL, hint: "stage all", run: fun() do act(["add", "-A"]) end })
-command.add(command.spec{ name: "git.unstage_all", title: "Git: Unstage Everything", keys: "shift+u", at: PANEL, run: fun() do act(["reset", "-q"]) end })
-command.add(command.spec{ name: "git.discard", title: "Git: Discard the File's Changes", keys: "d", at: PANEL, hint: "discard", run: discard })
-command.add(command.spec{ name: "git.commit", title: "Git: Commit What Is Staged", keys: "c", at: PANEL, hint: "commit", run: commit })
-command.add(command.spec{ name: "git.amend", title: "Git: Amend the Last Commit", run: amend })
-command.add(command.spec{ name: "git.file", title: "Git: Open the File", keys: "o", at: PANEL, hint: "open", run: file })
-command.add(command.spec{ name: "git.switch", title: "Git: Switch Branch", keys: "b", at: PANEL, hint: "branch", run: switch })
-command.add(command.spec{ name: "git.branch", title: "Git: New Branch", keys: "n", at: PANEL, run: create })
-command.add(command.spec{ name: "git.push", title: "Git: Push", keys: "shift+p", at: PANEL, run: fun() do act(["push"], "pushed") end })
-command.add(command.spec{ name: "git.pull", title: "Git: Pull", run: fun() do act(["pull", "--ff-only"], "pulled") end })
-command.add(command.spec{ name: "git.fetch", title: "Git: Fetch", run: fun() do act(["fetch", "--prune"], "fetched") end })
+pages.setup()
+planner.setup()
+graph.setup()
+panel.setup()
 
 menu.add(menu.spec{ at: "pane", command: "git.show", label: "Git" })
+menu.add(menu.spec{ at: "pane", command: "git.graph_open", label: "Git: Graph" })
 
-event.on("save", fun(path: str) do refresh() end)
-event.watch(".git/index", fun(path: str) do refresh() end)
-event.watch(".git/HEAD", fun(path: str) do refresh() end)
+event.on("save", fun(path: str) do panel.refresh() end)
+event.watch(".git/index", fun(path: str) do panel.refresh() end)
+event.watch(".git/HEAD", fun(path: str) do git.changed() end)
+event.watch(".git/refs", fun(path: str) do git.changed() end)
 
 # what changes in the folder from outside is seen by looking, while there is someone to see it
 var looking: num = 0
@@ -265,10 +45,8 @@ event.on("settings", fun(path: str) do
     var poll: num = setting.get("poll")
     if poll > 0 do
         looking = event.every(poll, fun() do
-            if view.shown(PANEL) do refresh() end
+            if view.shown(panel.PANEL) do panel.refresh() end
         end)
     end
-    refresh()
+    panel.refresh()
 end)
-
-refresh()

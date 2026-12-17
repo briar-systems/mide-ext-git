@@ -23,7 +23,11 @@ var FIELDS: num = 7
 fun args(all: bool, count: num = 0) []str do
     var a: []str = ["log", "--topo-order", "-z", "--decorate=full", "--format={FORMAT}"]
     if count > 0 do a.push("--max-count={count}") end
-    if all do a.push("--all") end
+    # a stash is two commits of its own, which the stashes list shows instead
+    if all do
+        a.push("--exclude=refs/stash")
+        a.push("--all")
+    end
     or do a.push("HEAD") end
     a.push("--")
     ret a

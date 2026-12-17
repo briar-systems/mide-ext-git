@@ -47,7 +47,10 @@ fun gather(looks: rec, then: fun(rec)) do
         then(got)
         ret
     end
-    for name, args in looks do
+    for name, given in looks do
+        # an array written in a record is a []any, whose words are texts
+        var args: []str = []
+        for w in given as []any do args.push(w) end
         look(args, fun(code: num, out: str, said: str) do
             if code == 0 do got[name] = out end
             left = left - 1

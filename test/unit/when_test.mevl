@@ -1,0 +1,9 @@
+use lib.when
+use test.unit.check
+
+check.about("dates")
+check.eq("the epoch", when.day(0), "1970-01-01")
+check.eq("a leap day", when.day(951782400), "2000-02-29")
+check.eq("a fixture's", when.minute(1700000900), "2023-11-14 22:28")
+check.eq("before the epoch", when.day(-86400), "1969-12-31")
+check.eq("the end of a year", when.minute(1798761599), "2026-12-31 23:59")

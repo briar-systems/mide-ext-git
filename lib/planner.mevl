@@ -1,0 +1,178 @@
+# the interactive rebase planner: the commits after a base, oldest first, each picked,
+# reworded, squashed, fixed up or dropped and moved up or down, and then applied
+
+use lib.actions
+use lib.git
+use lib.rebase
+use mide.command
+use mide.editor
+use mide.view
+use std.list
+use std.text
+
+var PLAN: str = "git.rebase"
+
+var base:  str           = ""
+var steps: []rebase.step = []
+
+# how each action is shown
+fun tone(action: str) str do
+    if action == "drop" do ret "removed" end
+    if action == "squash" or action == "fixup" do ret "changed" end
+    if action == "reword" do ret "note" end
+    ret ""
+end
+
+fun show() do
+    var rows: []view.row = []
+    for s in steps do
+        var subject: str = s.subject
+        if s.action == "reword" do subject = text.split(s.reword, "\n")[1] end
+        rows.push(view.row{ id: s.oid, cells: [[view.part{ text: s.action, tone: tone(s.action) }], [view.part{ text: s.oid[..7], tone: "muted" }], subject] })
+    end
+    view.rows(PLAN, rows)
+    var title: str = "Git: Rebase"
+    if base != "" do title = "Git: Rebase onto {base[..7]}" end
+    view.title(PLAN, title)
+    explain()
+end
+
+# the detail: the todo the plan makes, or why it cannot run, and the buttons that apply it
+fun explain() do
+    var p:    rebase.plan = rebase.make(base, steps)
+    var rows: []view.row  = []
+    var off:  str         = p.problem
+    if steps.len == 0 do off = "nothing is planned" end
+    if p.problem != "" do
+        rows.push(view.row{ text: p.problem, tone: "error" })
+    end
+    or do
+        rows.push(view.row{ text: "The todo, oldest first", head: true })
+        for line in rebase.todo(steps) do
+            var shown: str = line
+            if text.starts(line, "exec ") do shown = "exec: amend the message" end
+            rows.push(view.row{ text: shown, tone: tone(text.split(line, " ")[1]) })
+        end
+    end
+    view.detail(PLAN, rows, [
+        view.button{ label: "Pick", command: "git.plan_pick" },
+        view.button{ label: "Reword", command: "git.plan_reword" },
+        view.button{ label: "Squash", command: "git.plan_squash" },
+        view.button{ label: "Fixup", command: "git.plan_fixup" },
+        view.button{ label: "Drop", command: "git.plan_drop" },
+        view.button{ label: "Move up", command: "git.plan_up" },
+        view.button{ label: "Move down", command: "git.plan_down" },
+        view.button{ label: "Apply", command: "git.plan_apply", off: off },
+        view.button{ label: "Cancel", command: "git.plan_cancel" }
+    ])
+end
+
+# the position of the step the cursor is on, or nil
+fun here() num do
+    var id: str = view.picked(PLAN)
+    for i, s in steps do
+        if s.oid == id do ret i end
+    end
+    ret nil
+end
+
+fun set(action: str) do
+    var i: num = here()
+    if i == nil do ret end
+    steps[i].action = action
+    show()
+end
+
+fun reword() do
+    var i: num = here()
+    if i == nil do ret end
+    var s:     rebase.step = steps[i]
+    var start: str         = s.message
+    if s.reword != "" do start = s.reword end
+    editor.ask("Reword {s.oid[..7]}", start, fun(message: str) do
+        s.action = "reword"
+        s.reword = message
+        show()
+    end, true)
+end
+
+fun move(by: num) do
+    var i: num = here()
+    if i == nil or i + by < 1 or i + by > steps.len do ret end
+    var s: rebase.step = list.remove(steps, i)
+    list.insert(steps, i + by, s)
+    show()
+    view.select(PLAN, s.oid)
+end
+
+fun apply() do
+    var p: rebase.plan = rebase.make(base, steps)
+    if p.problem != "" do
+        editor.warn(p.problem)
+        ret
+    end
+    editor.confirm("rebase {steps.len} commits as planned?", fun() do
+        git.act(actions.command{ args: p.args, env: p.env }, "rebased", fun(code: num) do
+            if code == 0 do cancel() end
+        end)
+    end)
+end
+
+fun cancel() do
+    base  = ""
+    steps = []
+    show()
+end
+
+# plan a rebase of the commits after a base, up to HEAD
+fun open(from: str) do
+    git.look(["merge-base", "--is-ancestor", from, "HEAD"], fun(code: num, out: str, said: str) do
+        if code != 0 do
+            editor.warn("{from[..7]} is not under HEAD, so there is nothing of HEAD's after it to plan")
+            ret
+        end
+        git.look(rebase.range_args(from), fun(c: num, listed: str, why: str) do
+            if c != 0 do
+                editor.warn(text.trim(why))
+                ret
+            end
+            var got: []rebase.step = rebase.listed(listed)
+            if got.len == 0 do
+                editor.warn("HEAD is {from[..7]}: there is nothing after it to plan")
+                ret
+            end
+            base  = from
+            steps = got
+            add()
+            view.show(PLAN)
+            show()
+        end)
+    end)
+end
+
+fun add() do
+    view.add(view.spec{
+        name: PLAN,
+        title: "Git: Rebase",
+        side: "main",
+        empty: "nothing is planned: pick a base commit in the graph with i",
+        columns: [view.column{ name: "Action", width: 7 }, view.column{ name: "Commit", width: 8 }, view.column{ name: "Message" }]
+    })
+end
+
+fun setup() do
+    # the view is there before the commands at it, which would else be taken as a page's
+    add()
+    var keys: []command.spec = [
+        command.spec{ name: "git.plan_pick", title: "Git: Pick the Commit", keys: "p", at: PLAN, hint: "pick", run: fun() do set("pick") end },
+        command.spec{ name: "git.plan_reword", title: "Git: Reword the Commit", keys: "r", at: PLAN, hint: "reword", run: reword },
+        command.spec{ name: "git.plan_squash", title: "Git: Squash the Commit Into the One Before", keys: "s", at: PLAN, hint: "squash", run: fun() do set("squash") end },
+        command.spec{ name: "git.plan_fixup", title: "Git: Fix the Commit Up Into the One Before", keys: "f", at: PLAN, hint: "fixup", run: fun() do set("fixup") end },
+        command.spec{ name: "git.plan_drop", title: "Git: Drop the Commit", keys: "d", at: PLAN, hint: "drop", run: fun() do set("drop") end },
+        command.spec{ name: "git.plan_up", title: "Git: Move the Commit Up", keys: "shift+up shift+k", at: PLAN, hint: "up", run: fun() do move(-1) end },
+        command.spec{ name: "git.plan_down", title: "Git: Move the Commit Down", keys: "shift+down shift+j", at: PLAN, hint: "down", run: fun() do move(1) end },
+        command.spec{ name: "git.plan_apply", title: "Git: Apply the Rebase", keys: "a", at: PLAN, hint: "apply", run: apply },
+        command.spec{ name: "git.plan_cancel", title: "Git: Forget the Rebase", keys: "q", at: PLAN, hint: "cancel", run: cancel }
+    ]
+    for k in keys do command.add(k) end
+end

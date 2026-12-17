@@ -1,0 +1,88 @@
+# written by test/steps/make.sh from planner.steps
+
+program git -c core.quotepath=false --no-optional-locks describe --tags --long HEAD
+out "v0.2-0-gfaef10d\n"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks diff --cached --numstat -z -M
+out "0\t0\t\0old.txt\0new name.txt\0"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks diff --numstat -z
+out "2\t2\tnums.txt\0"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads
+out "refs/heads/feat\00b476490acfab76989b93e16a8667c0c3262d76c\0 \0refs/remotes/origin/feat\0origin\0refs/heads/feat\0\01700000180\0feat: two\nrefs/heads/main\0faef10db962a7e392a6be49a32cf95b799b68972\0*\0refs/remotes/origin/main\0origin\0refs/heads/main\0ahead 7\01700000540\0main: r3\nrefs/heads/side\05b2f46955cd59cb4d4164d5c9ea6b73dfe17df0c\0 \0\0\0\0\01700000360\0side: s\n"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads refs/remotes
+out "refs/heads/feat\00b476490acfab76989b93e16a8667c0c3262d76c\0 \0refs/remotes/origin/feat\0origin\0refs/heads/feat\0\01700000180\0feat: two\nrefs/heads/main\0faef10db962a7e392a6be49a32cf95b799b68972\0*\0refs/remotes/origin/main\0origin\0refs/heads/main\0ahead 7\01700000540\0main: r3\nrefs/heads/side\05b2f46955cd59cb4d4164d5c9ea6b73dfe17df0c\0 \0\0\0\0\01700000360\0side: s\nrefs/remotes/origin/feat\00b476490acfab76989b93e16a8667c0c3262d76c\0 \0\0\0\0\01700000180\0feat: two\nrefs/remotes/origin/main\07cdabd710e87110d076501311f2080d85cd7c50e\0 \0\0\0\0\01700000060\0base: numbers and a\n"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks log --topo-order --max-count=10 -z --format=%H%x00%P%x00%D%x00%an%x00%ae%x00%at%x00%s HEAD --
+out "faef10db962a7e392a6be49a32cf95b799b68972\0406b39623d65ce57a5a72c75af2cf40d89b624d9\0HEAD -> main, tag: v0.2\0Ada\0ada@example.com\01700000540\0main: r3\0406b39623d65ce57a5a72c75af2cf40d89b624d9\05760989d3accab5a5063dad2d67f9e25e912f510\0\0Ada\0ada@example.com\01700000480\0main: r2\05760989d3accab5a5063dad2d67f9e25e912f510\02f338a0dde546bd26bc4bea753424ae0c155d5c4\0\0Ada\0ada@example.com\01700000420\0main: r1\02f338a0dde546bd26bc4bea753424ae0c155d5c4\062b15a091d15a0aebafecb18d8f6326514f2007c 0b476490acfab76989b93e16a8667c0c3262d76c\0\0Ada\0ada@example.com\01700000300\0Merge feat\00b476490acfab76989b93e16a8667c0c3262d76c\0c44df10cc03d0a5573feba1689f7827e0aec02e8\0origin/feat, feat\0Ada\0ada@example.com\01700000180\0feat: two\0c44df10cc03d0a5573feba1689f7827e0aec02e8\07cdabd710e87110d076501311f2080d85cd7c50e\0\0Ada\0ada@example.com\01700000120\0feat: one\062b15a091d15a0aebafecb18d8f6326514f2007c\07cdabd710e87110d076501311f2080d85cd7c50e\0\0Ada\0ada@example.com\01700000240\0main: five\07cdabd710e87110d076501311f2080d85cd7c50e\0\0tag: v0.1, origin/main\0Ada\0ada@example.com\01700000060\0base: numbers and a\0"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks log --topo-order -z --decorate=full --format=%H%x00%P%x00%D%x00%an%x00%ae%x00%at%x00%s --max-count=20000 --exclude=refs/stash --all --
+out "faef10db962a7e392a6be49a32cf95b799b68972\0406b39623d65ce57a5a72c75af2cf40d89b624d9\0HEAD -> refs/heads/main, tag: refs/tags/v0.2\0Ada\0ada@example.com\01700000540\0main: r3\0406b39623d65ce57a5a72c75af2cf40d89b624d9\05760989d3accab5a5063dad2d67f9e25e912f510\0\0Ada\0ada@example.com\01700000480\0main: r2\05760989d3accab5a5063dad2d67f9e25e912f510\02f338a0dde546bd26bc4bea753424ae0c155d5c4\0\0Ada\0ada@example.com\01700000420\0main: r1\02f338a0dde546bd26bc4bea753424ae0c155d5c4\062b15a091d15a0aebafecb18d8f6326514f2007c 0b476490acfab76989b93e16a8667c0c3262d76c\0\0Ada\0ada@example.com\01700000300\0Merge feat\00b476490acfab76989b93e16a8667c0c3262d76c\0c44df10cc03d0a5573feba1689f7827e0aec02e8\0refs/remotes/origin/feat, refs/heads/feat\0Ada\0ada@example.com\01700000180\0feat: two\0c44df10cc03d0a5573feba1689f7827e0aec02e8\07cdabd710e87110d076501311f2080d85cd7c50e\0\0Ada\0ada@example.com\01700000120\0feat: one\05b2f46955cd59cb4d4164d5c9ea6b73dfe17df0c\062b15a091d15a0aebafecb18d8f6326514f2007c\0refs/heads/side\0Ada\0ada@example.com\01700000360\0side: s\062b15a091d15a0aebafecb18d8f6326514f2007c\07cdabd710e87110d076501311f2080d85cd7c50e\0\0Ada\0ada@example.com\01700000240\0main: five\07cdabd710e87110d076501311f2080d85cd7c50e\0\0tag: refs/tags/v0.1, refs/remotes/origin/main\0Ada\0ada@example.com\01700000060\0base: numbers and a\0"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks remote -v
+out "origin\t../far.git (fetch)\norigin\t../far.git (push)\n"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks rev-parse --git-path rebase-merge/head-name --git-path rebase-apply/head-name --git-path MERGE_HEAD --git-path CHERRY_PICK_HEAD --git-path REVERT_HEAD
+out ".git/rebase-merge/head-name\n.git/rebase-apply/head-name\n.git/MERGE_HEAD\n.git/CHERRY_PICK_HEAD\n.git/REVERT_HEAD\n"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks stash list -z --format=%gd%x00%H%x00%at%x00%gs
+out "stash@{0}\0e589d88704b74cb15518bd6be878fcdb3580b5e4\01700000660\0WIP on main: faef10d main: r3\0"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks status --porcelain=v2 --branch --show-stash -z
+out "# branch.oid faef10db962a7e392a6be49a32cf95b799b68972\0# branch.head main\0# branch.upstream origin/main\0# branch.ab +7 -0\0# stash 1\02 R. N... 100644 100644 100644 13e7564ea0c889e81bcba6f8e496b2a74cdb32fa 13e7564ea0c889e81bcba6f8e496b2a74cdb32fa R100 new name.txt\0old.txt\01 .M N... 100644 100644 100644 a86ab4f32d64b7df4b046c93b407da0a136874e7 a86ab4f32d64b7df4b046c93b407da0a136874e7 nums.txt\0? new file.txt\0"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks diff-tree -r --numstat -z -M --no-commit-id 2f338a0dde546bd26bc4bea753424ae0c155d5c4 5760989d3accab5a5063dad2d67f9e25e912f510
+out "1\t0\tr1.txt\0"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks for-each-ref --contains 5760989d3accab5a5063dad2d67f9e25e912f510 --format=%(refname) refs/heads refs/remotes
+out "refs/heads/main\n"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks merge-base --is-ancestor 5760989d3accab5a5063dad2d67f9e25e912f510 HEAD
+out ""
+code 0
+
+program git -c core.quotepath=false --no-optional-locks show -s --format=%B 5760989d3accab5a5063dad2d67f9e25e912f510
+out "main: r1\n\n"
+code 0
+
+program git -c core.quotepath=false --no-optional-locks log --reverse --topo-order -z --format=%H%x00%P%x00%s%x00%B 5760989d3accab5a5063dad2d67f9e25e912f510..HEAD --
+out "406b39623d65ce57a5a72c75af2cf40d89b624d9\05760989d3accab5a5063dad2d67f9e25e912f510\0main: r2\0main: r2\n\0faef10db962a7e392a6be49a32cf95b799b68972\0406b39623d65ce57a5a72c75af2cf40d89b624d9\0main: r3\0main: r3\n\0"
+code 0
+
+program git -c core.quotepath=false -c "sequence.editor=printf '%s\\n' 'pick 406b39623d65ce57a5a72c75af2cf40d89b624d9' 'fixup faef10db962a7e392a6be49a32cf95b799b68972' 'exec printf '\\''%s\\n'\\'' '\\''main: r2 and r3'\\'' '\\'''\\'' '\\''it'\\''\\'\\'''\\''s \"quoted\", and $HOME stays'\\'' '\\'''\\'' '\\''main: r3'\\'' | git commit --amend --only --allow-empty --quiet --file=-' >" rebase --interactive --autostash 5760989d3accab5a5063dad2d67f9e25e912f510
+out ""
+code 0
+
+# the rebase planner: the commits after a base, each given an action and moved, and the
+# rebase that runs them with no editor
+run git.graph_open
+move git.graph 3 1
+wait 0.2
+press git.graph "Rebase from here"
+move git.rebase 2
+run git.plan_squash
+run git.plan_up
+run git.plan_down
+move git.rebase 1
+run git.plan_reword
+write
+| main: r2 and r3
+|
+| it's "quoted", and $HOME stays
+run git.plan_apply
+answer

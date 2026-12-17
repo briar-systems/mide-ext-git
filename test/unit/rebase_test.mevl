@@ -25,9 +25,9 @@ var p: rebase.plan = rebase.make(A, [step(B, "pick", "b"), step(C, "drop", "c")]
 check.eq("problem", p.problem, "")
 check.eq("todo", p.todo, "pick {B}\ndrop {C}\n")
 check.eq("editor", p.editor, "printf '%s\\n' 'pick {B}' 'drop {C}' >")
-check.eq("args", p.args, ["-c", "sequence.editor={p.editor}", "rebase", "--interactive", A])
+check.eq("args", p.args, ["-c", "sequence.editor={p.editor}", "rebase", "--interactive", "--autostash", A])
 check.eq("env", p.env["GIT_SEQUENCE_EDITOR"], p.editor)
-check.eq("from the root", rebase.make("", [step(B, "pick", "b")]).args[5], "--root")
+check.eq("from the root", rebase.make("", [step(B, "pick", "b")]).args[6], "--root")
 
 check.about("rebase problems")
 check.eq("squash first", rebase.make(A, [step(B, "squash", "b")]).problem, "b has no commit before it to fold into")

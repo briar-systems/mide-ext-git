@@ -6,4 +6,5 @@ use test.unit.lanes_test
 use test.unit.diff_test
 use test.unit.rebase_test
 use test.unit.actions_test
+use test.unit.when_test
 check.finish()

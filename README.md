@@ -1,6 +1,11 @@
 # mide-ext-git
 
-A panel of what changed in the folder: stage, unstage, discard, commit, switch branch, push and pull. A [mide](https://github.com/briar-systems/mide) extension.
+Git in [mide](https://github.com/briar-systems/mide): a panel of where the branch stands and what changed, a graph of the commits with what is done with them, hunk staging and interactive rebase. It needs mide 0.2.0 or later (extension API 1.1).
+
+- **The panel** (`Git: Show the Panel`, `Ctrl+Shift+G`): the branch, its upstream with ahead and behind, the HEAD commit and the last tag. Conflicts, Staged, Changes and Untracked, each file and section with its `+/−` counts, then folding sections of Stashes, Branches, Recent commits and Remotes. Enter on a file opens its diff, on a stash its page, and on a commit or branch the graph there. When a rebase, merge, cherry-pick or revert stops on a conflict it says so, and `Shift+C`, `Shift+S` and `Shift+X` continue, skip or give it up.
+- **Git: Graph**, a tab (`g` in the panel): the lanes of every branch, remote and tag, or of HEAD alone (`a`), with the message, labels, author, date and hash in columns. The cursor rests on a commit's message or on one of its labels. Beside it is the commit's detail (message, author, date, parents, the branches holding it, its files with counts) and its buttons. On a commit: checkout, branch here, cherry-pick, revert, reset (soft, mixed or hard), tag, copy the hash, and rebase interactively from here. On a branch's label: checkout, merge into HEAD, rebase HEAD onto it, delete, push and pull. `/` searches message, author and hash, and `n` goes to the next match.
+- **Diffs** are pages. On a file's changes `s`, `u` and `d` stage, unstage or throw away the hunk the cursor is on, and on a stash `a`, `p` and `d` apply, pop or drop it.
+- **The rebase planner** lists the commits after the base, oldest first. Each is picked, reworded, squashed, fixed up or dropped and moved up or down, and `a` applies the plan with no editor.
 
 It may start: git. mide names these when it asks before installing.
 
@@ -19,7 +24,10 @@ mevl run --use . test/unit/draw.mevl   # redraws the graphs they compare with, a
 mevl run --use . test/unit/embed.mevl  # puts the fixtures in test/unit/fixtures.mevl, after either
 sh test/unit/rebase.sh                 # runs a planned rebase in a throwaway repository
 mide ext test .                        # plays test/*.test against test/*.out
+MIDE=mide sh test/steps/make.sh        # writes test/*.test from test/steps/*.steps and real git
 ```
+
+The views are `lib/panel`, `lib/graph`, `lib/pages` and `lib/planner`. They run git through `lib/git`, read its output with `lib/status`, `lib/refs`, `lib/log` and `lib/diff`, draw lanes with `lib/lanes`, and take their command lines from `lib/actions` and `lib/rebase`.
 
 ## License
 
