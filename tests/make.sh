@@ -116,3 +116,11 @@ git switch -q main && merge --allow-unrelated-histories lone -m 'main takes lone
 for b in r s t; do git switch -q -c "$b" main~1 && commit -m "$b"1; done
 git switch -q main
 log tangle
+
+# diffs: a file with two hunks, one with no newline at its end, a deleted one and a binary one
+init hunks
+seq 1 30 > two.txt && printf 'a\nb' > tail.txt && printf 'gone\n' > gone.txt && printf '\000\001' > blob.bin
+git add . && commit -m base
+sed -i 's/^3$/three/; s/^27$/twenty-seven/' two.txt && printf 'a\nc' > tail.txt && git rm -q gone.txt && printf '\000\002' > blob.bin
+git diff > "$out/hunks.diff"
+git add two.txt && git diff --cached > "$out/hunks-cached.diff"

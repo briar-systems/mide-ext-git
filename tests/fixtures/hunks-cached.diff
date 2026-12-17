@@ -1,0 +1,28 @@
+diff --git a/gone.txt b/gone.txt
+deleted file mode 100644
+index 286c5f5..0000000
+--- a/gone.txt
++++ /dev/null
+@@ -1 +0,0 @@
+-gone
+diff --git a/two.txt b/two.txt
+index e8823e1..22ada62 100644
+--- a/two.txt
++++ b/two.txt
+@@ -1,6 +1,6 @@
+ 1
+ 2
+-3
++three
+ 4
+ 5
+ 6
+@@ -24,7 +24,7 @@
+ 24
+ 25
+ 26
+-27
++twenty-seven
+ 28
+ 29
+ 30

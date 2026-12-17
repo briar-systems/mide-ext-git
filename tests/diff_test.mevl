@@ -1,0 +1,35 @@
+use lib.diff
+use std.file
+use tests.check
+
+check.about("diff")
+var text:  str         = file.read("tests/fixtures/hunks.diff")
+var files: []diff.file = diff.parse(text)
+check.eq("files", files.len, 3)
+check.eq("binary", [files[1].path, files[1].binary, files[1].hunks.len], ["blob.bin", true, 0])
+check.eq("tail", [files[2].path, files[2].from, files[2].hunks.len], ["tail.txt", "tail.txt", 1])
+check.eq("no newline lines stay in the hunk", files[2].hunks[1].lines.len, 6)
+check.eq("tail counts", diff.counted(files[2].hunks[1]), [1, 1])
+var two: diff.file = files[3]
+check.eq("two hunks", two.hunks.len, 2)
+var h: diff.hunk = two.hunks[2]
+check.eq("second hunk spans", [h.old_start, h.old_count, h.new_start, h.new_count], [24, 7, 24, 7])
+check.eq("second hunk lines", [h.first, h.last], [26, 34])
+check.eq("file lines", [two.first, two.last], [14, 34])
+check.eq("on the second hunk", diff.under(files, 30), [3, 2])
+check.eq("on the first hunk's @@", diff.under(files, 18), [3, 1])
+check.eq("on a head", diff.under(files, 16), [3, 0])
+check.eq("past the end", diff.under(files, 99), nil)
+check.eq("patch of the second hunk", diff.patch(two, 2), "diff --git a/two.txt b/two.txt\nindex e8823e1..22ada62 100644\n--- a/two.txt\n+++ b/two.txt\n@@ -24,7 +24,7 @@\n 24\n 25\n 26\n-27\n+twenty-seven\n 28\n 29\n 30\n")
+
+check.about("diff of what is staged")
+var staged: []diff.file = diff.parse(file.read("tests/fixtures/hunks-cached.diff"))
+check.eq("files", staged.len, 2)
+check.eq("deleted", [staged[1].path, staged[1].from], ["gone.txt", "gone.txt"])
+check.eq("deleted counts", diff.counted(staged[1].hunks[1]), [0, 1])
+
+check.about("hunk headers")
+var one: diff.hunk = diff.opened("@@ -5 +5,0 @@ fun main()", 1)
+check.eq("spans with counts left out", [one.old_start, one.old_count, one.new_start, one.new_count], [5, 1, 5, 0])
+check.eq("context", one.context, "fun main()")
+check.eq("new file", diff.parse("diff --git a/n b/n\nnew file mode 100644\nindex 0000000..1\n--- /dev/null\n+++ b/n\n@@ -0,0 +1 @@\n+x\n")[1].from, "")
