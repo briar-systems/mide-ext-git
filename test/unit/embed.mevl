@@ -1,5 +1,5 @@
 # writes test/unit/fixtures.mevl, the fixtures as text the tests read wherever they run:
-# mevl run --use . test/unit/embed.mevl, after make.sh and draw.mevl
+# mide ext run test/unit/embed.mevl from the extension's folder, after make.sh and draw.mevl
 use std.file
 use std.text
 

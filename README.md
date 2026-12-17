@@ -18,10 +18,10 @@ From the Extensions panel in mide (`Extensions: Show`).
 The parts that read git and plan what it runs are plain modules under `lib/`, tested with no editor. The fixtures are carried in a module, so the tests read them from any folder they run in:
 
 ```sh
-mevl run --use . test/unit/all.mevl    # the tests
+mide ext run test/unit/all.mevl        # the tests
 sh test/unit/make.sh                   # rebuilds the git output they read, in test/unit/fixtures
-mevl run --use . test/unit/draw.mevl   # redraws the graphs they compare with, after a lane change
-mevl run --use . test/unit/embed.mevl  # puts the fixtures in test/unit/fixtures.mevl, after either
+mide ext run test/unit/draw.mevl       # redraws the graphs they compare with, after a lane change
+mide ext run test/unit/embed.mevl      # puts the fixtures in test/unit/fixtures.mevl, after either
 sh test/unit/rebase.sh                 # runs a planned rebase in a throwaway repository
 mide ext test .                        # plays test/*.test against test/*.out
 MIDE=mide sh test/steps/make.sh        # writes test/*.test from test/steps/*.steps and real git
