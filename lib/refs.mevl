@@ -1,0 +1,177 @@
+# the names git keeps: branches, remotes, tags, stashes, and a commit's decorations
+
+use lib.fields
+use std.text
+
+# a name a commit carries
+def label as {
+    name: str   # as shown: "main", "origin/main", "v1.0", "HEAD"
+    ref:  str   # in full: "refs/heads/main", or "HEAD" for a detached head
+    kind: str   # "branch", "remote", "tag", "head" for a detached HEAD, "stash", "other"
+    head: bool  # HEAD is on this branch
+}
+
+# a branch, local or a remote's
+def branch as {
+    name:     str  # "main" or "origin/main"
+    ref:      str
+    oid:      str
+    remote:   bool
+    head:     bool  # checked out
+    upstream: str   # the full ref it follows, "" for none
+    far:      str   # the remote it follows, as "origin"
+    far_ref:  str   # the branch it follows on that remote, as "refs/heads/main"
+    ahead:    num
+    behind:   num
+    gone:     bool  # it follows a branch that is no more
+    date:     num   # when its tip was committed, in unix seconds
+    subject:  str
+}
+
+# a stash
+def stash as {
+    ref:     str  # "stash@{0}"
+    oid:     str
+    date:    num
+    subject: str  # "WIP on main: ..." or the message it was saved with
+}
+
+# a remote
+def remote as {
+    name:  str
+    fetch: str  # the url fetched from
+    push:  str  # the url pushed to
+}
+
+# the last tag before a commit and how far the commit is past it
+def tag as {
+    name:     str
+    distance: num
+    oid:      str  # the abbreviated commit described
+}
+
+# the short name and kind of a full ref
+fun named(ref: str) label do
+    if text.starts(ref, "refs/heads/") do ret label{ name: ref[12..], ref: ref, kind: "branch" } end
+    if text.starts(ref, "refs/remotes/") do ret label{ name: ref[14..], ref: ref, kind: "remote" } end
+    if text.starts(ref, "refs/tags/") do ret label{ name: ref[11..], ref: ref, kind: "tag" } end
+    if ref == "refs/stash" do ret label{ name: "stash", ref: ref, kind: "stash" } end
+    if ref == "HEAD" do ret label{ name: "HEAD", ref: ref, kind: "head" } end
+    ret label{ name: ref, ref: ref, kind: "other" }
+end
+
+# read a commit's decorations, as %D writes them with --decorate=full:
+# "HEAD -> refs/heads/main, tag: refs/tags/v1, refs/remotes/origin/main"
+fun decorations(d: str) []label do
+    var out: []label = []
+    if d == "" do ret out end
+    for part in text.split(d, ", ") do
+        if text.starts(part, "HEAD -> ") do
+            var l: label = named(part[9..])
+            l.head = true
+            out.push(l)
+        end
+        or text.starts(part, "tag: ") do
+            out.push(named(part[6..]))
+        end
+        or do
+            out.push(named(part))
+        end
+    end
+    ret out
+end
+
+# the format for-each-ref is read with, a field a nul apart
+var BRANCH_FORMAT: str = "%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject)"
+
+# read `git for-each-ref --format=<BRANCH_FORMAT> refs/heads refs/remotes`
+fun branches(out: str) []branch do
+    var all: []branch = []
+    for line in fields.lines(out) do
+        var f: []str = text.split(line, "\0")
+        if f.len < 9 do cnt end
+        # a remote's HEAD only says which branch is its default
+        if text.starts(f[1], "refs/remotes/") and text.ends(f[1], "/HEAD") do cnt end
+        var l: label  = named(f[1])
+        var b: branch = branch{ name: l.name, ref: f[1], oid: f[2], remote: l.kind == "remote", head: f[3] == "*" }
+        b.upstream = f[4]
+        b.far      = f[5]
+        b.far_ref  = f[6]
+        track(b, f[7])
+        b.date    = fields.whole(f[8])
+        b.subject = f[9]
+        all.push(b)
+    end
+    ret all
+end
+
+# read how a branch stands to its upstream: "ahead 1, behind 2", "gone" or ""
+fun track(b: branch, t: str) do
+    if t == "gone" do
+        b.gone = true
+        ret
+    end
+    for part in text.split(t, ", ") do
+        if text.starts(part, "ahead ") do b.ahead = fields.whole(part[7..]) end
+        if text.starts(part, "behind ") do b.behind = fields.whole(part[8..]) end
+    end
+end
+
+# the format stash list is read with
+var STASH_FORMAT: str = "%gd%x00%H%x00%at%x00%gs"
+
+# read `git stash list -z --format=<STASH_FORMAT>`
+fun stashes(out: str) []stash do
+    var all: []stash = []
+    var f:   []str   = fields.nul(out)
+    var i:   num     = 1
+    for i + 3 <= f.len do
+        all.push(stash{ ref: f[i], oid: f[i + 1], date: fields.whole(f[i + 2]), subject: f[i + 3] })
+        i = i + 4
+    end
+    ret all
+end
+
+# read `git remote -v`: "origin\turl (fetch)" and "origin\turl (push)"
+fun remotes(out: str) []remote do
+    var all: []remote = []
+    var by:  rec      = {}
+    for line in fields.lines(out) do
+        var tab:   num = text.find(line, "\t")
+        var space: num = text.find(line, " (", tab)
+        if tab == nil or space == nil do cnt end
+        var name: str = line[..tab - 1]
+        var url:  str = line[tab + 1..space - 1]
+        var r:    any = by[name]
+        if r == nil do
+            r        = remote{ name: name }
+            by[name] = r
+            all.push(r)
+        end
+        if text.ends(line, "(push)") do r.push = url end
+        or do r.fetch = url end
+    end
+    ret all
+end
+
+# read `git describe --tags --long`: "v1.0-3-gabc1234", where a tag's name may hold dashes.
+# nil when the output is no description
+fun described(out: str) tag do
+    var d: str = text.trim(out)
+    var g: num = last(d, "-g")
+    if g == nil do ret nil end
+    var n: num = last(d[..g - 1], "-")
+    if n == nil do ret nil end
+    ret tag{ name: d[..n - 1], distance: fields.whole(d[n + 1..g - 1]), oid: d[g + 2..] }
+end
+
+# where part last appears in s, or nil
+fun last(s: str, part: str) num do
+    var found: num = nil
+    var at:    num = text.find(s, part)
+    for at != nil do
+        found = at
+        at    = text.find(s, part, at + 1)
+    end
+    ret found
+end

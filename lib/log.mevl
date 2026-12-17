@@ -1,0 +1,60 @@
+# what `git log` says of commits, read with FORMAT
+
+use lib.fields
+use lib.refs
+use std.text
+
+# a commit
+def commit as {
+    oid:     str
+    parents: []str
+    labels:  []refs.label
+    author:  str
+    email:   str
+    date:    num  # when it was authored, in unix seconds
+    subject: str
+}
+
+# the fields of a commit, a nul apart, which with -z also parts the commits
+var FORMAT: str = "%H%x00%P%x00%D%x00%an%x00%ae%x00%at%x00%s"
+var FIELDS: num = 7
+
+# the arguments of a log over every branch, remote and tag, or HEAD alone, at most count commits
+fun args(all: bool, count: num = 0) []str do
+    var a: []str = ["log", "--topo-order", "-z", "--decorate=full", "--format={FORMAT}"]
+    if count > 0 do a.push("--max-count={count}") end
+    if all do a.push("--all") end
+    or do a.push("HEAD") end
+    a.push("--")
+    ret a
+end
+
+# read a log written with args
+fun parse(out: str) []commit do
+    var all: []commit = []
+    var f:   []str    = fields.nul(out)
+    var i:   num      = 1
+    for i + FIELDS - 1 <= f.len do
+        var c: commit = commit{ oid: f[i], author: f[i + 3], email: f[i + 4], subject: f[i + 6] }
+        if f[i + 1] != "" do c.parents = text.split(f[i + 1], " ") end
+        c.labels = refs.decorations(f[i + 2])
+        c.date   = fields.whole(f[i + 5])
+        all.push(c)
+        i = i + FIELDS
+    end
+    ret all
+end
+
+# the commits whose subject, author, email or hash holds what is looked for, ignoring case,
+# as their positions in the list
+fun search(commits: []commit, what: str) []num do
+    var found: []num = []
+    var w:     str   = text.lower(what)
+    for i, c in commits do
+        if text.starts(c.oid, w) or text.find(text.lower(c.subject), w) != nil \
+            or text.find(text.lower(c.author), w) != nil or text.find(text.lower(c.email), w) != nil do
+            found.push(i)
+        end
+    end
+    ret found
+end

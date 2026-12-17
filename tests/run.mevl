@@ -1,0 +1,4 @@
+use tests.check
+use tests.status_test
+use tests.refs_test
+check.finish()

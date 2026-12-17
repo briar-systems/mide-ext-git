@@ -1,0 +1,51 @@
+# splitting what git writes into its parts
+
+use std.text
+
+# the records of output parted by a separator, without the empty one a trailing separator leaves
+fun records(out: str, by: str) []str do
+    if out == "" do ret [] end
+    var all: []str = text.split(out, by)
+    if all[all.len] == "" do all.pop() end
+    ret all
+end
+
+# the records of output parted by nul bytes, as -z writes them
+fun nul(out: str) []str do
+    ret records(out, "\0")
+end
+
+# the lines of output
+fun lines(out: str) []str do
+    ret records(out, "\n")
+end
+
+# a line cut at its first n - 1 spaces into n fields, the last holding the rest, spaces and all
+fun cut(line: str, n: num) []str do
+    var out:  []str = []
+    var from: num   = 1
+    for out.len < n - 1 do
+        var at: num = text.find(line, " ", from)
+        if at == nil do brk end
+        out.push(line[from..at - 1])
+        from = at + 1
+    end
+    out.push(line[from..line.len])
+    ret out
+end
+
+# text quoted for sh, as one word whatever it holds
+fun quote(s: str) str do
+    ret "'" + text.replace(s, "'", "'\\''") + "'"
+end
+
+# a whole number in text, or 0
+fun whole(s: str) num do
+    var n: num = 0
+    for i in 1..s.len do
+        var b: num = text.byte(s, i)
+        if b < 48 or b > 57 do ret n end
+        n = n * 10 + b - 48
+    end
+    ret n
+end
