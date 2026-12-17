@@ -1,0 +1,20 @@
+* main4
+*   merge dev into main
+|\  
+* | main3
+| | * dev4
+| |/  
+| * dev3.b
+| * dev3.a
+| *   merge main into dev
+| |\  
+| |/  
+|/|   
+* | main2
+* | main1
+| * dev2.b
+| * dev2.a
+| * dev1.b
+| * dev1.a
+|/  
+* base

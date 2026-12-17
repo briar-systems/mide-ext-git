@@ -1,0 +1,197 @@
+use lib.lanes
+use lib.log
+use std.file
+use std.text
+use tests.check
+use tests.graphs
+
+# the sides a glyph reaches, as up down left right
+var SIDES: rec = reaches()
+
+fun reaches() rec do
+    var s:      rec   = {}
+    var glyphs: []str = ["│", "┼", "┤", "├", "╯", "╰", "┴", "╮", "╭", "┬", "─", " "]
+    var reach:  []str = ["ud", "udlr", "udl", "udr", "ul", "ur", "ulr", "dl", "dr", "dlr", "lr", ""]
+    for i, g in glyphs do s[g] = reach[i] end
+    ret s
+end
+
+fun has(sides: str, side: str) bool do
+    ret text.find(sides, side) != nil
+end
+
+fun lane(held: []str, j: num) str do
+    if j > held.len do ret "" end
+    ret held[j]
+end
+
+# check that a layout draws the history it was given: every lane holds what the rows above
+# left in it, every parent is reached by exactly the lines the row says, and every glyph
+# reaches the sides its lanes and lines do
+fun valid(name: str, oids: []str, parents: [][]str, rows: []lanes.row) do
+    check.about("lanes of {name}")
+    var row_of: rec = {}
+    for i, oid in oids do row_of[oid] = i end
+    var lanes_above: []str = []
+    var bad:         num   = 0
+    for i, r in rows do
+        var where: str = "row {i}"
+        check.eq("{where} is its commit", r.oid, oids[i])
+        check.eq("{where} lanes above are those below the row before", r.before, lanes_above)
+        lanes_above = r.after
+        # the commit stands in the leftmost lane waiting for it, or a free one
+        var first: num = nil
+        for j, w in r.before do
+            if w == r.oid and first == nil do first = j end
+        end
+        if first != nil do check.eq("{where} takes the leftmost lane waiting for it", r.lane, first) end
+        or do check.eq("{where} takes a free lane", lane(r.before, r.lane), "") end
+        # every other lane waiting for it ends in it
+        var ends: []num = []
+        for j, w in r.before do
+            if w == r.oid and j != r.lane do ends.push(j) end
+        end
+        check.eq("{where} ends", r.ends, ends)
+        # the lines reach each parent once
+        var want: []str = []
+        var seen: rec   = {}
+        for p in parents[i] do
+            if seen[p] == nil do want.push(p) end
+            seen[p] = true
+        end
+        var got:     []str = []
+        var touched: rec   = {}
+        for l in r.links do
+            got.push(l.parent)
+            touched[l.lane] = l.kind
+            check.eq("{where} lane {l.lane} waits for the parent below", lane(r.after, l.lane), l.parent)
+            if l.kind == "keep" do check.eq("{where} keeps its lane", l.lane, r.lane) end
+            if l.kind == "join" do check.eq("{where} joins a lane already waiting", lane(r.before, l.lane), l.parent) end
+            if l.kind == "open" do
+                var was: str = lane(r.before, l.lane)
+                yes_or("{where} opens a free lane or one that ended here", was == "" or was == r.oid)
+            end
+            if row_of[l.parent] != nil do yes_or("{where} parent comes later", row_of[l.parent] > i) end
+        end
+        check.eq("{where} parents", got, want)
+        for j in r.ends do touched[j] = "end" end
+        # lanes the commit does not touch go on as they were
+        var width: num = r.before.len
+        if r.after.len > width do width = r.after.len end
+        for j in 1..width do
+            if j != r.lane and touched[j] == nil do
+                check.eq("{where} lane {j} goes on", lane(r.after, j), lane(r.before, j))
+            end
+        end
+        # the glyphs reach what the lanes say
+        var low:  num = r.lane
+        var high: num = r.lane
+        for j, _ in touched do
+            if j < low do low = j end
+            if j > high do high = j end
+        end
+        check.eq("{where} cell count", r.cells.len, 2 * maxof(width, high) - 1)
+        for j in 1..(r.cells.len + 1) // 2 do
+            var c: lanes.cell = r.cells[2 * j - 1]
+            if j == r.lane do
+                check.eq("{where} node", c.glyph, lanes.NODE)
+                cnt
+            end
+            var sides: str = SIDES[c.glyph]
+            if sides == nil do
+                check.eq("{where} lane {j} glyph is known", c.glyph, "a box glyph")
+                cnt
+            end
+            check.eq("{where} lane {j} reaches up", has(sides, "u"), lane(r.before, j) != "")
+            check.eq("{where} lane {j} reaches down", has(sides, "d"), lane(r.after, j) != "")
+            var crossed: bool = j >= low and j <= high
+            check.eq("{where} lane {j} reaches toward the commit", has(sides, "l") and j > r.lane or has(sides, "r") and j < r.lane, crossed)
+            check.eq("{where} lane {j} reaches past", has(sides, "r") and j > r.lane or has(sides, "l") and j < r.lane, j > low and j < high)
+            if c.glyph != " " do check.eq("{where} lane {j} color", c.lane > 0, true) end
+            if j > r.lane and j < high or j < r.lane and j > low do
+                if c.glyph == "─" do yes_or("{where} lane {j} crossed, free, is colored as a lane the line reaches", touched[c.lane] != nil) end
+                or touched[j] == nil do check.eq("{where} lane {j} crossed keeps its color", c.lane, j) end
+            end
+            or touched[j] != nil do
+                check.eq("{where} lane {j} color is its own", c.lane, j)
+            end
+        end
+        for j in 1..(r.cells.len - 1) // 2 do
+            var gap:  lanes.cell = r.cells[2 * j]
+            var over: bool       = j >= low and j < high
+            if over do check.eq("{where} gap {j}", gap.glyph, "─") end
+            or do check.eq("{where} gap {j}", gap.glyph, " ") end
+            if over do yes_or("{where} gap {j} colored as a lane the line reaches", touched[gap.lane] != nil or gap.lane == r.lane) end
+        end
+    end
+    # every lane ends in a commit below
+    check.eq("no lane left waiting", lanes_above, [])
+end
+
+fun yes_or(what: str, ok: bool) do
+    check.yes(what, ok)
+end
+
+fun maxof(a: num, b: num) num do
+    if a > b do ret a end
+    ret b
+end
+
+fun from_log(name: str) do
+    var cs:      []log.commit = graphs.commits(name)
+    var oids:    []str        = []
+    var parents: [][]str      = []
+    for c in cs do
+        oids.push(c.oid)
+        parents.push(c.parents)
+    end
+    valid(name, oids, parents, lanes.layout(oids, parents))
+    check.about("drawing of {name}")
+    check.eq("matches tests/fixtures/{name}.lanes", graphs.drawn(name), file.read("tests/fixtures/{name}.lanes"))
+end
+
+for name in graphs.NAMES do from_log(name) end
+
+# histories written out by hand, a commit and its parents a line, children first
+fun history(name: str, spec: []str) []lanes.row do
+    var oids:    []str   = []
+    var parents: [][]str = []
+    for s in spec do
+        var parts: []str = text.split(s, " ")
+        oids.push(parts[1])
+        parents.push(parts[2..])
+    end
+    var rows: []lanes.row = lanes.layout(oids, parents)
+    valid(name, oids, parents, rows)
+    ret rows
+end
+
+fun drawing(rows: []lanes.row) []str do
+    var out: []str = []
+    for r in rows do out.push(lanes.line(r)) end
+    ret out
+end
+
+check.about("lanes drawn by hand")
+check.eq("fork", drawing(history("fork", ["b a", "c a", "a"])), ["●", "│ ●", "●─╯"])
+check.eq("merge", drawing(history("merge", ["m a b", "b r", "a r", "r"])), ["●─╮", "│ ●", "● │", "●─╯"])
+check.eq("octopus of four", drawing(history("octopus", ["m a b c d", "d r", "c r", "b r", "a r", "r"])), [
+    "●─┬─┬─╮", "│ │ │ ●", "│ │ ● │", "│ ● │ │", "● │ │ │", "●─┴─┴─╯"])
+# a lane freed on the left is taken by the next new line
+check.eq("reuse on the left", drawing(history("reuse left", ["a b", "c d", "b", "e d", "d"])), ["●", "│ ●", "● │", "● │", "●─╯"])
+# a lane that ends in a merge is opened again by the merge's next parent
+check.eq("ended and opened", drawing(history("ended and opened", ["t m", "o m", "m a b", "b r", "a r", "r"])), [
+    "●", "│ ●", "●─┤", "│ ●", "● │", "●─╯"])
+# a free lane crossed by a line is colored as the line
+var crossing: []lanes.row = history("crossing", ["x p", "y q", "z s", "q", "p s", "s"])
+check.eq("crossing a free lane", drawing(crossing), ["●", "│ ●", "│ │ ●", "│ ● │", "●   │", "●───╯"])
+var colors: []num = []
+for c in crossing[6].cells do colors.push(c.lane) end
+check.eq("crossing a free lane colors", colors, [1, 3, 3, 3, 3])
+# a merge whose second parent a lane on its left already waits for joins that lane
+check.eq("join on the left", drawing(history("join left", ["a p", "b q", "m q p", "q p", "p"])), ["●", "│ ●", "├─┼─●", "│ ●─╯", "●─╯"])
+# a root that is not last
+check.eq("two roots", drawing(history("two roots", ["m a z", "z", "a"])), ["●─╮", "│ ●", "●"])
+# a parent never listed leaves its lane waiting past the last row, as a log cut short does
+var cut: []lanes.row = lanes.layout(["b", "a"], [["a"], ["gone"]])
+check.eq("cut short", cut[2].after, ["gone"])

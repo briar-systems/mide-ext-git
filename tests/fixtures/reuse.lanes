@@ -1,0 +1,13 @@
+●─╮  merge z
+│ ●  z2
+│ ●  z1
+● │  before z
+●─┤  merge y
+│ ●  y2
+│ ●  y1
+● │  before y
+●─┤  merge x
+│ ●  x2
+│ ●  x1
+● │  before x
+●─╯  base

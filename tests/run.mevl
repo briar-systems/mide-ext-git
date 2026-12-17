@@ -1,4 +1,5 @@
 use tests.check
 use tests.status_test
 use tests.refs_test
+use tests.lanes_test
 check.finish()

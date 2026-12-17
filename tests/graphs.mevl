@@ -1,0 +1,32 @@
+# the histories the lane tests draw, and how each is drawn as text
+
+use lib.lanes
+use lib.log
+use std.file
+
+var NAMES: []str = ["linear", "feature", "octopus", "parallel", "reuse", "tangle"]
+
+fun commits(name: str) []log.commit do
+    ret log.parse(file.read("tests/fixtures/{name}.log"))
+end
+
+fun rows(cs: []log.commit) []lanes.row do
+    var oids:    []str   = []
+    var parents: [][]str = []
+    for c in cs do
+        oids.push(c.oid)
+        parents.push(c.parents)
+    end
+    ret lanes.layout(oids, parents)
+end
+
+# the graph as text, a commit a line with its subject after its lanes
+fun drawn(name: str) str do
+    var cs:  []log.commit = commits(name)
+    var rs:  []lanes.row  = rows(cs)
+    var out: str          = ""
+    for i, r in rs do
+        out = out + lanes.line(r) + "  " + cs[i].subject + "\n"
+    end
+    ret out
+end
