@@ -119,7 +119,8 @@ view git.graph "Git: Graph" main count 9
     row "Parent  "/muted "406b396 main: r2" id parent:406b39623d65ce57a5a72c75af2cf40d89b624d9
     row "In      "/muted main/ref " "
     head Files "  1"/muted "  +1"/added " −0"/removed
-      row r3.txt "  +1"/added " −0"/removed id file:r3.txt
+    columns File/fill +/2 −/2
+    row r3.txt | +1/added | −0/removed id file:r3.txt
 > move git.graph 1 1
 keep git.graph "all\nfaef10db962a7e392a6be49a32cf95b799b68972"
 view git.graph "Git: Graph" main count 9
@@ -148,7 +149,8 @@ view git.graph "Git: Graph" main count 9
     row "Parent  "/muted "406b396 main: r2" id parent:406b39623d65ce57a5a72c75af2cf40d89b624d9
     row "In      "/muted main/ref " "
     head Files "  1"/muted "  +1"/added " −0"/removed
-      row r3.txt "  +1"/added " −0"/removed id file:r3.txt
+    columns File/fill +/2 −/2
+    row r3.txt | +1/added | −0/removed id file:r3.txt
 > wait 0.2
 > press git.graph Push
 command git.graph_push
@@ -202,7 +204,8 @@ view git.graph "Git: Graph" main count 9
     row "Parent  "/muted "406b396 main: r2" id parent:406b39623d65ce57a5a72c75af2cf40d89b624d9
     row "In      "/muted main/ref " "
     head Files "  1"/muted "  +1"/added " −0"/removed
-      row r3.txt "  +1"/added " −0"/removed id file:r3.txt
+    columns File/fill +/2 −/2
+    row r3.txt | +1/added | −0/removed id file:r3.txt
 > wait 0.2
 > press git.graph "Copy hash"
 command git.graph_copy
@@ -268,8 +271,9 @@ view git.graph "Git: Graph" main count 9
     row "Parent  "/muted "0b47649 feat: two" id parent:0b476490acfab76989b93e16a8667c0c3262d76c
     row "In      "/muted main/ref " "
     head Files "  2"/muted "  +2"/added " −0"/removed
-      row a.txt "  +1"/added " −0"/removed id file:a.txt
-      row f.txt "  +1"/added " −0"/removed id file:f.txt
+    columns File/fill +/2 −/2
+    row a.txt | +1/added | −0/removed id file:a.txt
+    row f.txt | +1/added | −0/removed id file:f.txt
 > pick git.graph file:f.txt
 start git -c core.quotepath=false --no-optional-locks diff 62b15a091d15a0aebafecb18d8f6326514f2007c 2f338a0dde546bd26bc4bea753424ae0c155d5c4 -- f.txt
 page git.commit "f.txt (2f338a0)" language diff focus
@@ -308,8 +312,9 @@ view git.graph "Git: Graph" main count 9
     row "Parent  "/muted "0b47649 feat: two" id parent:0b476490acfab76989b93e16a8667c0c3262d76c
     row "In      "/muted main/ref " "
     head Files "  2"/muted "  +2"/added " −0"/removed
-      row a.txt "  +1"/added " −0"/removed id file:a.txt
-  >   row f.txt "  +1"/added " −0"/removed id file:f.txt
+    columns File/fill +/2 −/2
+    row a.txt | +1/added | −0/removed id file:a.txt
+  > row f.txt | +1/added | −0/removed id file:f.txt
 > pick git.graph parent:0b476490acfab76989b93e16a8667c0c3262d76c
 keep git.graph "all\n0b476490acfab76989b93e16a8667c0c3262d76c"
 view git.graph "Git: Graph" main count 9
@@ -368,7 +373,8 @@ view git.graph "Git: Graph" main count 9
     row "Parent  "/muted "c44df10 feat: one" id parent:c44df10cc03d0a5573feba1689f7827e0aec02e8
     row "In      "/muted feat/ref " " main/ref " " origin/feat/remote " "
     head Files "  1"/muted "  +1"/added " −0"/removed
-      row f.txt "  +1"/added " −0"/removed id file:f.txt
+    columns File/fill +/2 −/2
+    row f.txt | +1/added | −0/removed id file:f.txt
 > move git.graph 5 2
 keep git.graph "all\n0b476490acfab76989b93e16a8667c0c3262d76c"
 view git.graph "Git: Graph" main count 9
@@ -397,7 +403,8 @@ view git.graph "Git: Graph" main count 9
     row "Parent  "/muted "c44df10 feat: one" id parent:c44df10cc03d0a5573feba1689f7827e0aec02e8
     row "In      "/muted feat/ref " " main/ref " " origin/feat/remote " "
     head Files "  1"/muted "  +1"/added " −0"/removed
-      row f.txt "  +1"/added " −0"/removed id file:f.txt
+    columns File/fill +/2 −/2
+    row f.txt | +1/added | −0/removed id file:f.txt
 > wait 0.2
 > press git.graph Checkout
 command git.graph_checkout
@@ -528,7 +535,8 @@ view git.graph "Git: Graph" main count 9
     row "Parent  "/muted "62b15a0 main: five" id parent:62b15a091d15a0aebafecb18d8f6326514f2007c
     row "In      "/muted side/ref " "
     head Files "  1"/muted "  +1"/added " −0"/removed
-      row s.txt "  +1"/added " −0"/removed id file:s.txt
+    columns File/fill +/2 −/2
+    row s.txt | +1/added | −0/removed id file:s.txt
 > press git.graph "Branch here"
 command git.graph_branch
 ask "New branch at 5b2f469"

@@ -372,16 +372,33 @@ fun detail_rows(c: log.commit, got: rec) []view.row do
         for f in counts do
             var said: str = f.path
             if f.from != "" do said = "{f.from} → {f.path}" end
-            var parts: []view.part = [part(said)]
-            if f.binary do parts.push(part("  binary", "muted")) end
-            or do
-                parts.push(part("  +{f.added}", "added"))
-                parts.push(part(" −{f.removed}", "removed"))
-            end
-            out.push(view.row{ id: "file:{f.path}", parts: parts, depth: 1 })
+            var cells: []any = [said, [part("binary", "muted")], ""]
+            if not f.binary do cells = [said, [part("+{f.added}", "added")], [part("−{f.removed}", "removed")]] end
+            out.push(view.row{ id: "file:{f.path}", cells: cells })
         end
     end
     ret out
+end
+
+# the columns of a commit's table of files, each count as wide as its widest
+fun file_columns(got: rec) []view.column do
+    var plus:  num = 1
+    var minus: num = 1
+    if got.files != nil do
+        for f in status.counts(got.files) do
+            if f.binary do
+                if plus < 6 do plus = 6 end
+            end
+            or do
+                # a sign and the digits
+                var p: num = "{f.added}".len + 1
+                var m: num = "{f.removed}".len + 1
+                if p > plus do plus = p end
+                if m > minus do minus = m end
+            end
+        end
+    end
+    ret [view.column{ name: "File" }, view.column{ name: "+", width: plus }, view.column{ name: "−", width: minus }]
 end
 
 # fill the detail of the commit the cursor is on with what is known of it, and the buttons of
@@ -391,7 +408,7 @@ fun detail_now() do
     if c == nil do ret end
     var got: rec = {}
     if read_of == c.oid do got = read end
-    view.detail(GRAPH, detail_rows(c, got), buttons(c, label_here()))
+    view.detail(GRAPH, detail_rows(c, got), buttons(c, label_here()), file_columns(got))
 end
 
 # read the rest of a commit's detail and fill it, when the cursor is still on it
@@ -416,7 +433,7 @@ fun detail(oid: str) do
         read_of = oid
         read    = got
         if oid != here do ret end
-        view.detail(GRAPH, detail_rows(c, got), buttons(c, label_here()))
+        view.detail(GRAPH, detail_rows(c, got), buttons(c, label_here()), file_columns(got))
     end)
 end
 

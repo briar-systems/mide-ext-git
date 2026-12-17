@@ -133,7 +133,8 @@ view git.graph "Git: Graph" main count 9
     row "Parent  "/muted "2f338a0 Merge feat" id parent:2f338a0dde546bd26bc4bea753424ae0c155d5c4
     row "In      "/muted main/ref " "
     head Files "  1"/muted "  +1"/added " −0"/removed
-      row r1.txt "  +1"/added " −0"/removed id file:r1.txt
+    columns File/fill +/2 −/2
+    row r1.txt | +1/added | −0/removed id file:r1.txt
 > press git.graph "Rebase from here"
 command git.graph_rebase
 start git -c core.quotepath=false --no-optional-locks merge-base --is-ancestor 5760989d3accab5a5063dad2d67f9e25e912f510 HEAD
