@@ -1,7 +1,7 @@
 name: CI
 
 # the extension loads in a released editor, its program checks against the declarations
-# that editor writes, and it colors its samples as their .paint files say
+# that editor writes, its tests pass, and it colors its samples as their .paint files say
 
 on:
   pull_request:
@@ -52,6 +52,9 @@ jobs:
         run: |
           mide ext api "$RUNNER_TEMP/api"
           mevl check --use "$RUNNER_TEMP/api" "$ID/main.mevl"
+      - name: tests
+        working-directory: ${{ env.ID }}
+        run: mevl run --use . tests/run.mevl
       - name: colors its samples
         run: |
           bad=0
