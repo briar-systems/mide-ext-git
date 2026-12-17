@@ -1,4 +1,5 @@
-# writes the drawings the lane tests compare with: mevl run --use . test/unit/draw.mevl
+# writes the drawings the lane tests compare with, from the extension's folder:
+# mide ext run test/unit/draw.mevl
 use std.file
 use test.unit.graphs
 
