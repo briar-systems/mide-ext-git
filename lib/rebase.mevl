@@ -1,0 +1,162 @@
+# an interactive rebase planned in a list and run with no editor
+#
+# git is handed the whole todo by a sequence editor that writes it: printf of the todo's
+# lines, each quoted, into the file git names. the todo holds only pick, fixup, drop and
+# exec, none of which opens an editor. a reword or a squash is a pick, then fixups, then an
+# exec that amends the result with the message worked out here, printed into
+# git commit --file=-. a message of any lines and any quotes passes whole, as every word is
+# quoted for sh. the editor is set both by -c sequence.editor and by GIT_SEQUENCE_EDITOR in
+# the environment, which outranks the config and would else let a person's own setting in.
+
+use lib.fields
+use std.text
+
+# what is done with a commit
+var ACTIONS: []str = ["pick", "reword", "squash", "fixup", "drop"]
+
+# a commit of the plan, in the order the plan applies them, oldest first
+def step as {
+    oid:     str
+    action:  str = "pick"
+    message: str   # the commit's message as it is, which a squash adds to the one before
+    reword:  str   # the message a reword gives it
+    subject: str   # its first line, to show
+    merge:   bool  # it has more than one parent, which a rebase of the list would lose
+}
+
+# how to run a plan
+def plan as {
+    todo:    str    # the todo git is given
+    editor:  str    # the sequence editor that writes it
+    args:    []str  # git's arguments
+    env:     rec    # the environment git runs with
+    problem: str    # why the plan cannot run, "" when it can
+}
+
+# the fields a commit of the list is read with, a nul apart
+var FORMAT: str = "%H%x00%P%x00%s%x00%B"
+
+# the arguments of a log of the commits after base up to HEAD, oldest first. "" for every
+# commit HEAD has
+fun range_args(base: str) []str do
+    var a: []str = ["log", "--reverse", "--topo-order", "-z", "--format={FORMAT}"]
+    if base == "" do a.push("HEAD") end
+    or do a.push("{base}..HEAD") end
+    a.push("--")
+    ret a
+end
+
+# read the list of commits a plan starts from, each one picked
+fun listed(out: str) []step do
+    var all: []step = []
+    var f:   []str  = fields.nul(out)
+    var i:   num    = 1
+    for i + 3 <= f.len do
+        var s: step = step{ oid: f[i], subject: f[i + 2], message: trailing(f[i + 3]) }
+        s.merge = text.find(f[i + 1], " ") != nil
+        all.push(s)
+        i = i + 4
+    end
+    ret all
+end
+
+# text without the line ends after it
+fun trailing(s: str) str do
+    var end_at: num = s.len
+    for end_at > 0 and (s[end_at] == "\n" or s[end_at] == "\r") do end_at = end_at - 1 end
+    ret s[..end_at]
+end
+
+# whether text is an object name: hex, at least four long
+fun hex(s: str) bool do
+    if s.len < 4 do ret false end
+    for i in 1..s.len do
+        var b: num = text.byte(s, i)
+        if not ((b >= 48 and b <= 57) or (b >= 97 and b <= 102)) do ret false end
+    end
+    ret true
+end
+
+# a command line that prints lines, each quoted
+fun printed(lines: []str) str do
+    var words: []str = ["printf", "'%s\\n'"]
+    for l in lines do words.push(fields.quote(l)) end
+    ret text.join(words, " ")
+end
+
+# the exec line that amends the commit before it with a message
+fun amend(message: str) str do
+    ret "exec " + printed(text.split(message, "\n")) + " | git commit --amend --only --allow-empty --quiet --file=-"
+end
+
+# why steps cannot be planned, or ""
+fun problem(steps: []step) str do
+    var head: bool = false
+    for s in steps do
+        if not hex(s.oid) do ret "{s.oid} is not a commit's hash" end
+        if s.merge do ret "{s.subject} is a merge, which a rebase of this list would flatten" end
+        var known: bool = false
+        for a in ACTIONS do
+            if a == s.action do known = true end
+        end
+        if not known do ret "{s.action} is no action" end
+        if s.action == "reword" and text.trim(s.reword) == "" do ret "{s.subject} is reworded to nothing" end
+        if (s.action == "squash" or s.action == "fixup") and not head do
+            ret "{s.subject} has no commit before it to fold into"
+        end
+        if s.action == "pick" or s.action == "reword" do head = true end
+    end
+    ret ""
+end
+
+# the todo of steps
+fun todo(steps: []step) []str do
+    var lines: []str = []
+    var i:     num   = 1
+    for i <= steps.len do
+        var s: step = steps[i]
+        i = i + 1
+        if s.action == "drop" do
+            lines.push("drop {s.oid}")
+            cnt
+        end
+        lines.push("pick {s.oid}")
+        var message: str  = s.message
+        var amended: bool = false
+        if s.action == "reword" do
+            message = trailing(s.reword)
+            amended = true
+        end
+        # the squashes and fixups after it fold into it, past any drops between
+        for i <= steps.len do
+            var n: step = steps[i]
+            if n.action == "drop" do lines.push("drop {n.oid}") end
+            or n.action == "fixup" do lines.push("fixup {n.oid}") end
+            or n.action == "squash" do
+                lines.push("fixup {n.oid}")
+                message = message + "\n\n" + n.message
+                amended = true
+            end
+            or do brk end
+            i = i + 1
+        end
+        if amended do lines.push(amend(message)) end
+    end
+    ret lines
+end
+
+# a plan to rebase the commits after base as steps say. base "" rebases from the root
+fun make(base: str, steps: []step) plan do
+    var p: plan = plan{}
+    p.problem = problem(steps)
+    if base != "" and not hex(base) do p.problem = "{base} is not a commit's hash" end
+    if p.problem != "" do ret p end
+    var lines: []str = todo(steps)
+    p.todo   = text.join(lines, "\n") + "\n"
+    p.editor = printed(lines) + " >"
+    p.args   = ["-c", "sequence.editor={p.editor}", "rebase", "--interactive"]
+    if base == "" do p.args.push("--root") end
+    or do p.args.push(base) end
+    p.env = { GIT_SEQUENCE_EDITOR: p.editor }
+    ret p
+end

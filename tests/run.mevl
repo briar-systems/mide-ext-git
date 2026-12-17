@@ -3,4 +3,5 @@ use tests.status_test
 use tests.refs_test
 use tests.lanes_test
 use tests.diff_test
+use tests.rebase_test
 check.finish()

@@ -1,0 +1,48 @@
+use lib.rebase
+use tests.check
+
+var A: str = "aaaa1111"
+var B: str = "bbbb2222"
+var C: str = "cccc3333"
+var D: str = "dddd4444"
+
+fun step(oid: str, action: str, message: str) rebase.step do
+    ret rebase.step{ oid: oid, action: action, message: message, subject: message }
+end
+
+check.about("rebase todo")
+check.eq("picks", rebase.todo([step(A, "pick", "a"), step(B, "pick", "b")]), ["pick {A}", "pick {B}"])
+check.eq("reword", rebase.todo([rebase.step{ oid: A, action: "reword", message: "a", reword: "new\n" }]), [
+    "pick {A}", "exec printf '%s\\n' 'new' | git commit --amend --only --allow-empty --quiet --file=-"])
+check.eq("squash and fixup fold past a drop", rebase.todo([step(A, "pick", "a"), step(B, "drop", "b"), step(C, "squash", "c"), step(D, "fixup", "d")]), [
+    "pick {A}", "drop {B}", "fixup {C}", "fixup {D}",
+    "exec printf '%s\\n' 'a' '' 'c' | git commit --amend --only --allow-empty --quiet --file=-"])
+check.eq("fixup alone needs no message", rebase.todo([step(A, "pick", "a"), step(B, "fixup", "b")]), ["pick {A}", "fixup {B}"])
+check.eq("quotes", rebase.amend("it's"), "exec printf '%s\\n' 'it'\\''s' | git commit --amend --only --allow-empty --quiet --file=-")
+
+check.about("rebase plan")
+var p: rebase.plan = rebase.make(A, [step(B, "pick", "b"), step(C, "drop", "c")])
+check.eq("problem", p.problem, "")
+check.eq("todo", p.todo, "pick {B}\ndrop {C}\n")
+check.eq("editor", p.editor, "printf '%s\\n' 'pick {B}' 'drop {C}' >")
+check.eq("args", p.args, ["-c", "sequence.editor={p.editor}", "rebase", "--interactive", A])
+check.eq("env", p.env["GIT_SEQUENCE_EDITOR"], p.editor)
+check.eq("from the root", rebase.make("", [step(B, "pick", "b")]).args[5], "--root")
+
+check.about("rebase problems")
+check.eq("squash first", rebase.make(A, [step(B, "squash", "b")]).problem, "b has no commit before it to fold into")
+check.eq("fixup after a drop only", rebase.make(A, [step(B, "drop", "b"), step(C, "fixup", "c")]).problem, "c has no commit before it to fold into")
+check.eq("unknown action", rebase.make(A, [step(B, "edit", "b")]).problem, "edit is no action")
+check.eq("an option for a hash", rebase.make(A, [step("--exec=x", "pick", "b")]).problem, "--exec=x is not a commit's hash")
+check.eq("a base that is no hash", rebase.make("-x", [step(B, "pick", "b")]).problem, "-x is not a commit's hash")
+check.eq("reword to nothing", rebase.make(A, [rebase.step{ oid: B, action: "reword", subject: "b", reword: " " }]).problem, "b is reworded to nothing")
+var merge: rebase.step = step(B, "pick", "m")
+merge.merge = true
+check.eq("a merge", rebase.make(A, [merge]).problem, "m is a merge, which a rebase of this list would flatten")
+
+check.about("rebase list")
+var listed: []rebase.step = rebase.listed("{A}\0{D}\0a\0a\n\nbody\n\n\0{B}\0{A} {C}\0m\0m\n\0")
+check.eq("count", listed.len, 2)
+check.eq("first", [listed[1].oid, listed[1].subject, listed[1].message, listed[1].merge, listed[1].action], [A, "a", "a\n\nbody", false, "pick"])
+check.eq("merge", listed[2].merge, true)
+check.eq("range", rebase.range_args(A)[6], "{A}..HEAD")
