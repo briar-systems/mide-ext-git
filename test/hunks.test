@@ -36,12 +36,20 @@ program git -c core.quotepath=false --no-optional-locks status --porcelain=v2 --
 out "# branch.oid faef10db962a7e392a6be49a32cf95b799b68972\0# branch.head main\0# branch.upstream origin/main\0# branch.ab +7 -0\0# stash 1\02 R. N... 100644 100644 100644 13e7564ea0c889e81bcba6f8e496b2a74cdb32fa 13e7564ea0c889e81bcba6f8e496b2a74cdb32fa R100 new name.txt\0old.txt\01 .M N... 100644 100644 100644 a86ab4f32d64b7df4b046c93b407da0a136874e7 a86ab4f32d64b7df4b046c93b407da0a136874e7 nums.txt\0? new file.txt\0"
 code 0
 
-program git -c core.quotepath=false --no-optional-locks diff --cached -- "new name.txt"
-out "diff --git a/new name.txt b/new name.txt\nnew file mode 100644\nindex 0000000..13e7564\n--- /dev/null\n+++ b/new name.txt\t\n@@ -0,0 +1 @@\n+o\n"
-code 0
-
 program git -c core.quotepath=false --no-optional-locks diff -- nums.txt
 out "diff --git a/nums.txt b/nums.txt\nindex a86ab4f..91f024d 100644\n--- a/nums.txt\n+++ b/nums.txt\n@@ -1,6 +1,6 @@\n 1\n 2\n-3\n+three\n 4\n five\n 6\n@@ -24,7 +24,7 @@ five\n 24\n 25\n 26\n-27\n+twenty-seven\n 28\n 29\n 30\n"
+code 0
+
+program git -c core.quotepath=false apply --cached -
+out ""
+code 0
+
+program git -c core.quotepath=false apply --reverse -
+out ""
+code 0
+
+program git -c core.quotepath=false --no-optional-locks diff --cached -- "new name.txt"
+out "diff --git a/new name.txt b/new name.txt\nnew file mode 100644\nindex 0000000..13e7564\n--- /dev/null\n+++ b/new name.txt\t\n@@ -0,0 +1 @@\n+o\n"
 code 0
 
 program git -c core.quotepath=false --no-optional-locks rev-parse --verify --quiet stash@{0}
@@ -52,18 +60,36 @@ program git -c core.quotepath=false --no-optional-locks stash show --patch --inc
 out "diff --git a/a.txt b/a.txt\nindex 94162c7..589fc73 100644\n--- a/a.txt\n+++ b/a.txt\n@@ -1,2 +1 @@\n-hello\n-f1\n+stash\n"
 code 0
 
+program git -c core.quotepath=false apply --cached --reverse -
+out ""
+code 0
+
+program git -c core.quotepath=false stash apply stash@{0}
+out ""
+code 0
+
 program git -c core.quotepath=false stash pop stash@{0}
 out ""
 code 0
 
-# a file's changes in a page, whose hunks are staged, unstaged and thrown away from it, and
-# a stash's page with what is done with it
+# a file's changes in a page, whose hunks are staged, unstaged and thrown away by the line
+# the cursor is on, and a stash's page with what is done with it
 run git.show
 choose git.changes changed:nums.txt
+# on a file's head there is no hunk
 run git.hunk_stage
+# the second hunk is staged alone, and the first thrown away
+cursor git.diff 17
+run git.hunk_stage
+cursor git.diff 8
+run git.hunk_discard
+answer
 run git.hunk_unstage
 choose git.changes "staged:new name.txt"
+cursor git.diff 7
+run git.hunk_unstage
 run git.hunk_stage
 choose git.changes "stash:stash@{0}"
+run git.stash_apply
 run git.stash_pop
 run git.stash_drop

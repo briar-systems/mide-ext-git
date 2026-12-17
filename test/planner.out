@@ -43,12 +43,13 @@ view git.changes "Git 3"
   head Remotes "  1"/muted id sec:remotes folded
 status "main ↑7"
 > run git.graph_open
-read graph all
 show git.graph focus
+read graph all
 read graph_limit 20000
 start git -c core.quotepath=false --no-optional-locks log --topo-order -z --decorate=full --format=%H%x00%P%x00%D%x00%an%x00%ae%x00%at%x00%s --max-count=20000 --exclude=refs/stash --all --
 start git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads refs/remotes
 start git -c core.quotepath=false --no-optional-locks remote -v
+keep git.graph "all\nfaef10db962a7e392a6be49a32cf95b799b68972"
 view git.graph "Git: Graph" main count 9
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
 > 1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"*^ | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
@@ -60,6 +61,20 @@ view git.graph "Git: Graph" main count 9
   7 row │/lane1 " " │/lane2 " " ●/lane3 | side/ref* " " "side: s"* | Ada | 2023-11-14 | 5b2f469/muted id 5b2f46955cd59cb4d4164d5c9ea6b73dfe17df0c
   8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
   9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
+  detail
+  button Checkout command git.graph_checkout
+  button "Branch here" command git.graph_branch
+  button Cherry-pick command git.graph_pick off "it is HEAD"
+  button Revert command git.graph_revert
+  button "Reset here" command git.graph_reset off "it is HEAD"
+  button Tag command git.graph_tag
+  button "Copy hash" command git.graph_copy
+  button "Rebase from here" command git.graph_rebase off "it is HEAD"
+    head "main: r3"
+    row "Author  "/muted "Ada <ada@example.com>"
+    row "Date    "/muted "2023-11-14 22:22"
+  > row "Commit  "/muted faef10db962a7e392a6be49a32cf95b799b68972 id copy:faef10db962a7e392a6be49a32cf95b799b68972
+    row "Parent  "/muted "406b396 main: r2" id parent:406b39623d65ce57a5a72c75af2cf40d89b624d9
 > move git.graph 3 1
 keep git.graph "all\n5760989d3accab5a5063dad2d67f9e25e912f510"
 view git.graph "Git: Graph" main count 9

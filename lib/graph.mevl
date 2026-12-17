@@ -114,22 +114,29 @@ fun width() num do
     ret w
 end
 
+fun title() str do
+    if scope == "head" do ret "Git: Graph of HEAD" end
+    ret "Git: Graph"
+end
+
+fun columns() []view.column do
+    ret [
+        view.column{ name: "Graph", width: width() },
+        view.column{ name: "Message" },
+        view.column{ name: "Author", width: 12 },
+        view.column{ name: "Date", width: 10 },
+        view.column{ name: "Commit", width: 7 }
+    ]
+end
+
 fun spec() view.spec do
-    var title: str = "Git: Graph"
-    if scope == "head" do title = "Git: Graph of HEAD" end
     ret view.spec{
         name: GRAPH,
-        title: title,
+        title: title(),
         side: "main",
         empty: "no commits to show",
         pick: fun(id: str) do pages.show_commit(id) end,
-        columns: [
-            view.column{ name: "Graph", width: width() },
-            view.column{ name: "Message" },
-            view.column{ name: "Author", width: 12 },
-            view.column{ name: "Date", width: 10 },
-            view.column{ name: "Commit", width: 7 }
-        ],
+        columns: columns(),
         count: commits.len,
         fill: fill,
         cursor: "part",
@@ -174,7 +181,9 @@ fun load() do
         rows    = lanes.layout(oids, parents)
         loaded  = true
         read_of = ""
-        view.add(spec())
+        view.title(GRAPH, title())
+        view.columns(GRAPH, columns())
+        view.count(GRAPH, commits.len)
         aim()
         if again do
             again = false
@@ -212,10 +221,6 @@ end
 # open the graph on a commit or a label's ref, or as it was when both are ""
 fun open_at(oid: str, ref: str) do
     if oid != "" or ref != "" do target = { oid: oid, ref: ref } end
-    if not loaded do
-        read_scope()
-        view.add(spec())
-    end
     view.show(GRAPH)
     load()
 end

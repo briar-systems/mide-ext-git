@@ -143,7 +143,6 @@ fun open(from: str) do
             end
             base  = from
             steps = got
-            add()
             view.show(PLAN)
             show()
         end)

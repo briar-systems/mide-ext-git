@@ -1,5 +1,6 @@
 # the graph: lanes, labels and columns, the detail of the commit or label the cursor is on,
 # its buttons, the search, and the scope kept with the project
+state git.graph "all\n5760989d3accab5a5063dad2d67f9e25e912f510"
 run git.graph_open
 scroll git.graph 1 20
 wait 0.2
