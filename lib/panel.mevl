@@ -11,6 +11,7 @@ use lib.status
 use mide.command
 use mide.editor
 use mide.file
+use mide.menu
 use mide.setting
 use mide.view
 use std.text
@@ -366,5 +367,14 @@ fun setup() do
         command.spec{ name: "git.abort", title: "Git: Give Up What Is Stopped", keys: "shift+x", at: PANEL, hint: "abort", run: fun() do go_on("abort") end }
     ]
     for k in keys do command.add(k) end
+
+    # what the keys do, for the mouse too: a right click in the panel lists them, and only there
+    var rows: [][]str = [
+        ["git.stage", "Stage"], ["git.unstage", "Unstage"], ["git.discard", "Throw the File's Changes Away"],
+        ["git.file", "Open the File"], ["git.stage_all", "Stage Everything"], ["git.unstage_all", "Unstage Everything"],
+        ["git.commit", "Commit What Is Staged"], ["git.amend", "Amend the Last Commit"], ["git.switch", "Switch Branch"],
+        ["git.branch", "New Branch"], ["git.pull", "Pull"], ["git.push", "Push"], ["git.fetch", "Fetch"]
+    ]
+    for r in rows do menu.add(menu.spec{ at: "pane", command: r[1], label: r[2] }) end
     git.on_change(refresh)
 end
