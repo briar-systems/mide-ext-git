@@ -137,9 +137,9 @@ fun remotes(out: str) []remote do
     var all: []remote = []
     var by:  rec      = {}
     for line in fields.lines(out) do
-        var tab:   num = text.find(line, "\t")
-        var space: num = text.find(line, " (", tab)
-        if tab == nil or space == nil do cnt end
+        var tab:   int = text.find(line, "\t")
+        var space: int = text.find(line, " (", tab)
+        if tab == 0 or space == 0 do cnt end
         var name: str = line[..tab - 1]
         var url:  str = line[tab + 1..space - 1]
         var r:    any = by[name]
@@ -158,18 +158,18 @@ end
 # nil when the output is no description
 fun described(out: str) tag do
     var d: str = text.trim(out)
-    var g: num = last(d, "-g")
-    if g == nil do ret nil end
-    var n: num = last(d[..g - 1], "-")
-    if n == nil do ret nil end
+    var g: int = last(d, "-g")
+    if g == 0 do ret nil end
+    var n: int = last(d[..g - 1], "-")
+    if n == 0 do ret nil end
     ret tag{ name: d[..n - 1], distance: fields.whole(d[n + 1..g - 1]), oid: d[g + 2..] }
 end
 
-# where part last appears in s, or nil
-fun last(s: str, part: str) num do
-    var found: num = nil
-    var at:    num = text.find(s, part)
-    for at != nil do
+# where part last appears in s, or 0
+fun last(s: str, part: str) int do
+    var found: int = 0
+    var at:    int = text.find(s, part)
+    for at != 0 do
         found = at
         at    = text.find(s, part, at + 1)
     end

@@ -232,8 +232,8 @@ end
 
 # the kind and the rest of the row the panel is on, as "staged" and a path
 fun parts_of(id: str) []str do
-    var at: num = text.find(id, ":")
-    if at == nil do ret [id, ""] end
+    var at: int = text.find(id, ":")
+    if at == 0 do ret [id, ""] end
     ret [id[..at - 1], id[at + 1..]]
 end
 

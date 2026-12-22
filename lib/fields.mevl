@@ -23,10 +23,10 @@ end
 # a line cut at its first n - 1 spaces into n fields, the last holding the rest, spaces and all
 fun cut(line: str, n: num) []str do
     var out:  []str = []
-    var from: num   = 1
+    var from: int   = 1
     for out.len < n - 1 do
-        var at: num = text.find(line, " ", from)
-        if at == nil do brk end
+        var at: int = text.find(line, " ", from)
+        if at == 0 do brk end
         out.push(line[from..at - 1])
         from = at + 1
     end

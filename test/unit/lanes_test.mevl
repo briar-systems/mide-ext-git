@@ -17,7 +17,7 @@ fun reaches() rec do
 end
 
 fun has(sides: str, side: str) bool do
-    ret text.find(sides, side) != nil
+    ret text.find(sides, side) != 0
 end
 
 fun lane(held: []str, j: num) str do

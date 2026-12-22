@@ -30,7 +30,7 @@ fun bad_name(name: str) str do
     if name == "" do ret "a name is needed" end
     if text.starts(name, "-") do ret "{name} starts with a dash" end
     if text.ends(name, "/") or text.ends(name, ".") or text.ends(name, ".lock") do ret "{name} cannot end so" end
-    if text.find(name, "..") != nil or text.find(name, "@\{") != nil or text.find(name, "//") != nil do ret "{name} holds what a name cannot" end
+    if text.find(name, "..") != 0 or text.find(name, "@\{") != 0 or text.find(name, "//") != 0 do ret "{name} holds what a name cannot" end
     if text.starts(name, "/") or name == "@" do ret "{name} is no name" end
     for i in 1..name.len do
         var b: num = text.byte(name, i)

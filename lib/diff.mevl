@@ -28,16 +28,16 @@ def file as {
 
 # "a,b" or "a" of a @@ line, as [start, count]
 fun span(s: str) []num do
-    var comma: num = text.find(s, ",")
-    if comma == nil do ret [fields.whole(s), 1] end
+    var comma: int = text.find(s, ",")
+    if comma == 0 do ret [fields.whole(s), 1] end
     ret [fields.whole(s[..comma - 1]), fields.whole(s[comma + 1..])]
 end
 
 # read "@@ -a,b +c,d @@ context"
 fun opened(line: str, at: num) hunk do
     var h:     hunk = hunk{ lines: [line], first: at, last: at }
-    var close: num  = text.find(line, " @@", 4)
-    if close == nil do ret h end
+    var close: int  = text.find(line, " @@", 4)
+    if close == 0 do ret h end
     var spans: []str = text.split(line[4..close - 1], " ")
     var old:   []num = span(spans[1][2..])
     var new:   []num = span(spans[2][2..])
@@ -66,8 +66,8 @@ fun parse(out: str) []file do
         if text.starts(line, "diff --git ") do
             f = file{ head: [line], first: at, last: at }
             # a file with no --- line, as a binary one, is named from the diff line
-            var b: num = text.find(line, " b/")
-            if b != nil do f.path = line[b + 3..] end
+            var b: int = text.find(line, " b/")
+            if b != 0 do f.path = line[b + 3..] end
             f.from = f.path
             files.push(f)
             h = nil
