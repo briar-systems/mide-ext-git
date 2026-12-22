@@ -55,8 +55,8 @@ fun search(commits: []commit, what: str) []num do
     var found: []num = []
     var w:     str   = text.lower(what)
     for i, c in commits do
-        if text.starts(c.oid, w) or text.find(text.lower(c.subject), w) != nil \
-            or text.find(text.lower(c.author), w) != nil or text.find(text.lower(c.email), w) != nil do
+        if text.starts(c.oid, w) or text.find(text.lower(c.subject), w) != 0 \
+            or text.find(text.lower(c.author), w) != 0 or text.find(text.lower(c.email), w) != 0 do
             found.push(i)
         end
     end

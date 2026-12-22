@@ -68,24 +68,24 @@ fun explain() do
 end
 
 # the position of the step the cursor is on, or nil
-fun here() num do
+fun here() int do
     var id: str = view.picked(PLAN)
     for i, s in steps do
         if s.oid == id do ret i end
     end
-    ret nil
+    ret 0
 end
 
 fun set(action: str) do
-    var i: num = here()
-    if i == nil do ret end
+    var i: int = here()
+    if i == 0 do ret end
     steps[i].action = action
     show()
 end
 
 fun reword() do
-    var i: num = here()
-    if i == nil do ret end
+    var i: int = here()
+    if i == 0 do ret end
     var s:     rebase.step = steps[i]
     var start: str         = s.message
     if s.reword != "" do start = s.reword end
@@ -96,9 +96,9 @@ fun reword() do
     end, true)
 end
 
-fun move(by: num) do
-    var i: num = here()
-    if i == nil or i + by < 1 or i + by > steps.len do ret end
+fun move(by: int) do
+    var i: int = here()
+    if i == 0 or i + by < 1 or i + by > steps.len do ret end
     var s: rebase.step = list.remove(steps, i)
     list.insert(steps, i + by, s)
     show()
