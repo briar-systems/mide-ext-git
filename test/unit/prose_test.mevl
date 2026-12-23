@@ -1,0 +1,46 @@
+use lib.prose
+use std.text
+use test.unit.check
+
+# the lines a line of a message is set in, a | between them
+fun shown(said: str, width: num) str do
+    var out: str = ""
+    for i, l in prose.line(said, width) do
+        if i > 1 do out = "{out}|" end
+        for p in l do out = "{out}{p.text}" end
+    end
+    ret out
+end
+
+check.about("a message in lines of a width")
+check.eq("prose is cut at blanks", shown("one two three four", 9), "one two|three|four")
+check.eq("a list's item hangs", shown("- one two three", 9), "- one two|  three")
+check.eq("and a numbered one, set in", shown("  12. one two", 10), "  12. one|      two")
+check.eq("a number that starts prose does not", shown("12 one two", 6), "12 one|two")
+check.eq("an empty line stays one", shown("", 9), "")
+check.eq("nothing is cut before it is drawn", shown("- one two three", 0), "- one two three")
+check.eq("a mark alone", shown("- ", 9), "- ")
+check.eq("a quote keeps its mark", shown("> one two three", 9), "> one two|> three")
+
+# the lines a message wrapped by hand is joined to, a | between them
+fun whole(given: []str, width: num = 40) str do
+    ret text.join(prose.joined(given, width), "|")
+end
+
+# a line of prose 60 wide, which leaves a word after it no room
+var A: str = "the quick brown fox jumps over the lazy dog, as it does, and w"
+var B: str = "then it does the same again, over the very same dog, all day lo"
+
+check.about("a message wrapped by hand")
+check.eq("its lines are joined", whole([A, "goes on", "end"]), "{A} goes on|end")
+check.eq("not in a width that fits them", whole([A, B], 70), "{A}|{B}")
+check.eq("nor when none is long enough to have been", whole(["one two three", "four five six"], 9), "one two three|four five six")
+check.eq("nor across an empty line", whole([A, "", B]), "{A}||{B}")
+check.eq("a list's items stay apart", whole(["- {A}", "  goes on", "- {B}"]), "- {A} goes on|- {B}")
+check.eq("one set in goes on too", whole(["- a", "    - {A}", "      goes on"]), "- a|    - {A} goes on")
+check.eq("and a numbered one", whole(["10. {A}", "    goes on"]), "10. {A} goes on")
+check.eq("code set in is left", whole([A, "", "    {A}", "    {B}"]), "{A}||    {A}|    {B}")
+check.eq("a table is left", whole([A, "", "| {A} |", "| {B} |"]), "{A}||| {A} ||| {B} |")
+check.eq("and code in a fence", whole([A, "```", A, B, "```"]), "{A}|```|{A}|{B}|```")
+check.eq("trailers stay apart", whole([A, "", "Signed-off-by: Ada of a very long address <ada@example.com>", "Cc: Bob"]), "{A}||Signed-off-by: Ada of a very long address <ada@example.com>|Cc: Bob")
+check.eq("an address does not hide the width", whole([A, "goes on", "", "See https://example.com/a/very/long/address/that/does/not/wrap/at/all"]), "{A} goes on||See https://example.com/a/very/long/address/that/does/not/wrap/at/all")

@@ -18,9 +18,9 @@ start git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(re
 start git -c core.quotepath=false --no-optional-locks remote -v
 start git -c core.quotepath=false --no-optional-locks rev-parse --git-path rebase-merge/head-name --git-path rebase-apply/head-name --git-path MERGE_HEAD --git-path CHERRY_PICK_HEAD --git-path REVERT_HEAD
 read untracked true
-view git.rebase "Git: Rebase" main
+view git.rebase "Git: Rebase" main detail width 0
   columns Action/7 Commit/8 Message/fill
-view git.graph "Git: Graph" main count 9 width 0
+view git.graph "Git: Graph" main count 9 width 0 detail width 0
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
   1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"* | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -62,7 +62,7 @@ start git -c core.quotepath=false --no-optional-locks log --topo-order -z --deco
 start git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads refs/remotes
 start git -c core.quotepath=false --no-optional-locks remote -v
 keep git.graph "all\nfaef10db962a7e392a6be49a32cf95b799b68972"
-view git.graph "Git: Graph" main count 9 width 80
+view git.graph "Git: Graph" main count 9 width 80 detail width 60
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
 > 1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"*^ | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -84,6 +84,7 @@ view git.graph "Git: Graph" main count 9 width 80
   button "Copy hash" command git.graph_copy
   button "Rebase from here" command git.graph_rebase off "it is HEAD"
     head "main: r3"
+    row ""
     row "Author  "/muted "Ada <ada@example.com>"
     row "Date    "/muted "2023-11-14 22:22"
   > row "Commit  "/muted faef10db962a7e392a6be49a32cf95b799b68972 id copy:faef10db962a7e392a6be49a32cf95b799b68972
@@ -93,7 +94,7 @@ view git.graph "Git: Graph" main count 9 width 80
 start git -c core.quotepath=false --no-optional-locks show -s --format=%B faef10db962a7e392a6be49a32cf95b799b68972
 start git -c core.quotepath=false --no-optional-locks diff-tree -r --numstat -z -M --no-commit-id 406b39623d65ce57a5a72c75af2cf40d89b624d9 faef10db962a7e392a6be49a32cf95b799b68972
 start git -c core.quotepath=false --no-optional-locks for-each-ref --contains faef10db962a7e392a6be49a32cf95b799b68972 --format=%(refname) refs/heads refs/remotes
-view git.graph "Git: Graph" main count 9 width 80
+view git.graph "Git: Graph" main count 9 width 80 detail width 60
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
 > 1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"*^ | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -115,17 +116,18 @@ view git.graph "Git: Graph" main count 9 width 80
   button "Copy hash" command git.graph_copy
   button "Rebase from here" command git.graph_rebase off "it is HEAD"
     head "main: r3"
+    row ""
     row "Author  "/muted "Ada <ada@example.com>"
     row "Date    "/muted "2023-11-14 22:22"
   > row "Commit  "/muted faef10db962a7e392a6be49a32cf95b799b68972 id copy:faef10db962a7e392a6be49a32cf95b799b68972
     row "Parent  "/muted "406b396 main: r2" id parent:406b39623d65ce57a5a72c75af2cf40d89b624d9
-    row "In      "/muted main/ref " "
+    row "In      "/muted main/ref
     head Files "  1"/muted "  +1"/added " −0"/removed
     columns File/fill +/2 −/2
     row r3.txt | +1/added | −0/removed id file:r3.txt
 > resize git.graph 30
 keep git.graph "all\nfaef10db962a7e392a6be49a32cf95b799b68972"
-view git.graph "Git: Graph" main count 9 width 30
+view git.graph "Git: Graph" main count 9 width 30 detail width 60
   columns Graph/5 Message/fill
 > 1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"*^ id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -147,17 +149,18 @@ view git.graph "Git: Graph" main count 9 width 30
   button "Copy hash" command git.graph_copy
   button "Rebase from here" command git.graph_rebase off "it is HEAD"
     head "main: r3"
+    row ""
     row "Author  "/muted "Ada <ada@example.com>"
     row "Date    "/muted "2023-11-14 22:22"
   > row "Commit  "/muted faef10db962a7e392a6be49a32cf95b799b68972 id copy:faef10db962a7e392a6be49a32cf95b799b68972
     row "Parent  "/muted "406b396 main: r2" id parent:406b39623d65ce57a5a72c75af2cf40d89b624d9
-    row "In      "/muted main/ref " "
+    row "In      "/muted main/ref
     head Files "  1"/muted "  +1"/added " −0"/removed
     columns File/fill +/2 −/2
     row r3.txt | +1/added | −0/removed id file:r3.txt
 > resize git.graph 60
 keep git.graph "all\nfaef10db962a7e392a6be49a32cf95b799b68972"
-view git.graph "Git: Graph" main count 9 width 60
+view git.graph "Git: Graph" main count 9 width 60 detail width 60
   columns Graph/5 Message/fill Date/10
 > 1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"*^ | 2023-11-14 id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | 2023-11-14 id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -179,17 +182,18 @@ view git.graph "Git: Graph" main count 9 width 60
   button "Copy hash" command git.graph_copy
   button "Rebase from here" command git.graph_rebase off "it is HEAD"
     head "main: r3"
+    row ""
     row "Author  "/muted "Ada <ada@example.com>"
     row "Date    "/muted "2023-11-14 22:22"
   > row "Commit  "/muted faef10db962a7e392a6be49a32cf95b799b68972 id copy:faef10db962a7e392a6be49a32cf95b799b68972
     row "Parent  "/muted "406b396 main: r2" id parent:406b39623d65ce57a5a72c75af2cf40d89b624d9
-    row "In      "/muted main/ref " "
+    row "In      "/muted main/ref
     head Files "  1"/muted "  +1"/added " −0"/removed
     columns File/fill +/2 −/2
     row r3.txt | +1/added | −0/removed id file:r3.txt
 > resize git.graph 80
 keep git.graph "all\nfaef10db962a7e392a6be49a32cf95b799b68972"
-view git.graph "Git: Graph" main count 9 width 80
+view git.graph "Git: Graph" main count 9 width 80 detail width 60
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
 > 1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"*^ | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -211,17 +215,86 @@ view git.graph "Git: Graph" main count 9 width 80
   button "Copy hash" command git.graph_copy
   button "Rebase from here" command git.graph_rebase off "it is HEAD"
     head "main: r3"
+    row ""
     row "Author  "/muted "Ada <ada@example.com>"
     row "Date    "/muted "2023-11-14 22:22"
   > row "Commit  "/muted faef10db962a7e392a6be49a32cf95b799b68972 id copy:faef10db962a7e392a6be49a32cf95b799b68972
     row "Parent  "/muted "406b396 main: r2" id parent:406b39623d65ce57a5a72c75af2cf40d89b624d9
-    row "In      "/muted main/ref " "
+    row "In      "/muted main/ref
+    head Files "  1"/muted "  +1"/added " −0"/removed
+    columns File/fill +/2 −/2
+    row r3.txt | +1/added | −0/removed id file:r3.txt
+> resize_detail git.graph 24
+view git.graph "Git: Graph" main count 9 width 80 detail width 24
+  columns Graph/5 Message/fill Author/12 Date/10 Commit/7
+> 1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"*^ | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
+  2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
+  3 row ●/lane1 | "main: r1"* | Ada | 2023-11-14 | 5760989/muted id 5760989d3accab5a5063dad2d67f9e25e912f510
+  4 row ●/lane1 ─╮/lane2 | "Merge feat"* | Ada | 2023-11-14 | 2f338a0/muted id 2f338a0dde546bd26bc4bea753424ae0c155d5c4
+  5 row │/lane1 " " ●/lane2 | origin/feat/remote* " " feat/ref* " " "feat: two"* | Ada | 2023-11-14 | 0b47649/muted id 0b476490acfab76989b93e16a8667c0c3262d76c
+  6 row │/lane1 " " ●/lane2 | "feat: one"* | Ada | 2023-11-14 | c44df10/muted id c44df10cc03d0a5573feba1689f7827e0aec02e8
+  7 row │/lane1 " " │/lane2 " " ●/lane3 | side/ref* " " "side: s"* | Ada | 2023-11-14 | 5b2f469/muted id 5b2f46955cd59cb4d4164d5c9ea6b73dfe17df0c
+  8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
+  9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
+  detail
+  brief "faef10d · 2023-11-14 · Ada"/muted
+  button Checkout command git.graph_checkout
+  button "Branch here" command git.graph_branch
+  button Cherry-pick command git.graph_pick off "it is HEAD"
+  button Revert command git.graph_revert
+  button "Reset here" command git.graph_reset off "it is HEAD"
+  button Tag command git.graph_tag
+  button "Copy hash" command git.graph_copy
+  button "Rebase from here" command git.graph_rebase off "it is HEAD"
+    head "main: r3"
+    row ""
+    row "Author  "/muted Ada
+    row "        " <ada@example.com
+    row "        " >
+    row "Date    "/muted "2023-11-14 22:22"
+  > row "Commit  "/muted faef10db962a7e39 id copy:faef10db962a7e392a6be49a32cf95b799b68972
+    row "        " 2a6be49a32cf95b7
+    row "        " 99b68972
+    row "Parent  "/muted "406b396 main: r2" id parent:406b39623d65ce57a5a72c75af2cf40d89b624d9
+    row "In      "/muted main/ref
+    head Files "  1"/muted "  +1"/added " −0"/removed
+    columns File/fill +/2 −/2
+    row r3.txt | +1/added | −0/removed id file:r3.txt
+> resize_detail git.graph 60
+view git.graph "Git: Graph" main count 9 width 80 detail width 60
+  columns Graph/5 Message/fill Author/12 Date/10 Commit/7
+> 1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"*^ | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
+  2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
+  3 row ●/lane1 | "main: r1"* | Ada | 2023-11-14 | 5760989/muted id 5760989d3accab5a5063dad2d67f9e25e912f510
+  4 row ●/lane1 ─╮/lane2 | "Merge feat"* | Ada | 2023-11-14 | 2f338a0/muted id 2f338a0dde546bd26bc4bea753424ae0c155d5c4
+  5 row │/lane1 " " ●/lane2 | origin/feat/remote* " " feat/ref* " " "feat: two"* | Ada | 2023-11-14 | 0b47649/muted id 0b476490acfab76989b93e16a8667c0c3262d76c
+  6 row │/lane1 " " ●/lane2 | "feat: one"* | Ada | 2023-11-14 | c44df10/muted id c44df10cc03d0a5573feba1689f7827e0aec02e8
+  7 row │/lane1 " " │/lane2 " " ●/lane3 | side/ref* " " "side: s"* | Ada | 2023-11-14 | 5b2f469/muted id 5b2f46955cd59cb4d4164d5c9ea6b73dfe17df0c
+  8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
+  9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
+  detail
+  brief "faef10d · 2023-11-14 · Ada"/muted
+  button Checkout command git.graph_checkout
+  button "Branch here" command git.graph_branch
+  button Cherry-pick command git.graph_pick off "it is HEAD"
+  button Revert command git.graph_revert
+  button "Reset here" command git.graph_reset off "it is HEAD"
+  button Tag command git.graph_tag
+  button "Copy hash" command git.graph_copy
+  button "Rebase from here" command git.graph_rebase off "it is HEAD"
+    head "main: r3"
+    row ""
+    row "Author  "/muted "Ada <ada@example.com>"
+    row "Date    "/muted "2023-11-14 22:22"
+  > row "Commit  "/muted faef10db962a7e392a6be49a32cf95b799b68972 id copy:faef10db962a7e392a6be49a32cf95b799b68972
+    row "Parent  "/muted "406b396 main: r2" id parent:406b39623d65ce57a5a72c75af2cf40d89b624d9
+    row "In      "/muted main/ref
     head Files "  1"/muted "  +1"/added " −0"/removed
     columns File/fill +/2 −/2
     row r3.txt | +1/added | −0/removed id file:r3.txt
 > move git.graph 1 1
 keep git.graph "all\nfaef10db962a7e392a6be49a32cf95b799b68972"
-view git.graph "Git: Graph" main count 9 width 80
+view git.graph "Git: Graph" main count 9 width 80 detail width 60
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
 > 1 row ●/lane1 | main/head*^ " " v0.2/tag* " " "main: r3"* | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -242,11 +315,12 @@ view git.graph "Git: Graph" main count 9 width 80
   button Pull command git.graph_pull
   button "Copy hash" command git.graph_copy
     head "main: r3"
+    row ""
     row "Author  "/muted "Ada <ada@example.com>"
     row "Date    "/muted "2023-11-14 22:22"
   > row "Commit  "/muted faef10db962a7e392a6be49a32cf95b799b68972 id copy:faef10db962a7e392a6be49a32cf95b799b68972
     row "Parent  "/muted "406b396 main: r2" id parent:406b39623d65ce57a5a72c75af2cf40d89b624d9
-    row "In      "/muted main/ref " "
+    row "In      "/muted main/ref
     head Files "  1"/muted "  +1"/added " −0"/removed
     columns File/fill +/2 −/2
     row r3.txt | +1/added | −0/removed id file:r3.txt
@@ -276,7 +350,7 @@ start git -c core.quotepath=false --no-optional-locks for-each-ref --contains fa
 keep git.graph "all\nfaef10db962a7e392a6be49a32cf95b799b68972"
 > move git.graph 1 3
 keep git.graph "all\nfaef10db962a7e392a6be49a32cf95b799b68972"
-view git.graph "Git: Graph" main count 9 width 80
+view git.graph "Git: Graph" main count 9 width 80 detail width 60
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
 > 1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"*^ | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -298,11 +372,12 @@ view git.graph "Git: Graph" main count 9 width 80
   button "Copy hash" command git.graph_copy
   button "Rebase from here" command git.graph_rebase off "it is HEAD"
     head "main: r3"
+    row ""
     row "Author  "/muted "Ada <ada@example.com>"
     row "Date    "/muted "2023-11-14 22:22"
   > row "Commit  "/muted faef10db962a7e392a6be49a32cf95b799b68972 id copy:faef10db962a7e392a6be49a32cf95b799b68972
     row "Parent  "/muted "406b396 main: r2" id parent:406b39623d65ce57a5a72c75af2cf40d89b624d9
-    row "In      "/muted main/ref " "
+    row "In      "/muted main/ref
     head Files "  1"/muted "  +1"/added " −0"/removed
     columns File/fill +/2 −/2
     row r3.txt | +1/added | −0/removed id file:r3.txt
@@ -313,7 +388,7 @@ copy faef10db962a7e392a6be49a32cf95b799b68972
 say "copied faef10d"
 > move git.graph 4 1
 keep git.graph "all\n2f338a0dde546bd26bc4bea753424ae0c155d5c4"
-view git.graph "Git: Graph" main count 9 width 80
+view git.graph "Git: Graph" main count 9 width 80 detail width 60
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
   1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"* | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -335,6 +410,7 @@ view git.graph "Git: Graph" main count 9 width 80
   button "Copy hash" command git.graph_copy
   button "Rebase from here" command git.graph_rebase
     head "Merge feat"
+    row ""
     row "Author  "/muted "Ada <ada@example.com>"
     row "Date    "/muted "2023-11-14 22:18"
   > row "Commit  "/muted 2f338a0dde546bd26bc4bea753424ae0c155d5c4 id copy:2f338a0dde546bd26bc4bea753424ae0c155d5c4
@@ -344,7 +420,7 @@ view git.graph "Git: Graph" main count 9 width 80
 start git -c core.quotepath=false --no-optional-locks show -s --format=%B 2f338a0dde546bd26bc4bea753424ae0c155d5c4
 start git -c core.quotepath=false --no-optional-locks diff-tree -r --numstat -z -M --no-commit-id 62b15a091d15a0aebafecb18d8f6326514f2007c 2f338a0dde546bd26bc4bea753424ae0c155d5c4
 start git -c core.quotepath=false --no-optional-locks for-each-ref --contains 2f338a0dde546bd26bc4bea753424ae0c155d5c4 --format=%(refname) refs/heads refs/remotes
-view git.graph "Git: Graph" main count 9 width 80
+view git.graph "Git: Graph" main count 9 width 80 detail width 60
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
   1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"* | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -366,12 +442,13 @@ view git.graph "Git: Graph" main count 9 width 80
   button "Copy hash" command git.graph_copy
   button "Rebase from here" command git.graph_rebase
     head "Merge feat"
+    row ""
     row "Author  "/muted "Ada <ada@example.com>"
     row "Date    "/muted "2023-11-14 22:18"
   > row "Commit  "/muted 2f338a0dde546bd26bc4bea753424ae0c155d5c4 id copy:2f338a0dde546bd26bc4bea753424ae0c155d5c4
     row "Parent  "/muted "62b15a0 main: five" id parent:62b15a091d15a0aebafecb18d8f6326514f2007c
     row "Parent  "/muted "0b47649 feat: two" id parent:0b476490acfab76989b93e16a8667c0c3262d76c
-    row "In      "/muted main/ref " "
+    row "In      "/muted main/ref
     head Files "  2"/muted "  +2"/added " −0"/removed
     columns File/fill +/2 −/2
     row a.txt | +1/added | −0/removed id file:a.txt
@@ -386,7 +463,7 @@ page git.commit "f.txt (2f338a0)" language diff focus
 | +++ b/f.txt
 | @@ -0,0 +1 @@
 | +f2
-view git.graph "Git: Graph" main count 9 width 80
+view git.graph "Git: Graph" main count 9 width 80 detail width 60
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
   1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"* | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -408,19 +485,20 @@ view git.graph "Git: Graph" main count 9 width 80
   button "Copy hash" command git.graph_copy
   button "Rebase from here" command git.graph_rebase
     head "Merge feat"
+    row ""
     row "Author  "/muted "Ada <ada@example.com>"
     row "Date    "/muted "2023-11-14 22:18"
     row "Commit  "/muted 2f338a0dde546bd26bc4bea753424ae0c155d5c4 id copy:2f338a0dde546bd26bc4bea753424ae0c155d5c4
     row "Parent  "/muted "62b15a0 main: five" id parent:62b15a091d15a0aebafecb18d8f6326514f2007c
     row "Parent  "/muted "0b47649 feat: two" id parent:0b476490acfab76989b93e16a8667c0c3262d76c
-    row "In      "/muted main/ref " "
+    row "In      "/muted main/ref
     head Files "  2"/muted "  +2"/added " −0"/removed
     columns File/fill +/2 −/2
     row a.txt | +1/added | −0/removed id file:a.txt
   > row f.txt | +1/added | −0/removed id file:f.txt
 > pick git.graph parent:0b476490acfab76989b93e16a8667c0c3262d76c
 keep git.graph "all\n0b476490acfab76989b93e16a8667c0c3262d76c"
-view git.graph "Git: Graph" main count 9 width 80
+view git.graph "Git: Graph" main count 9 width 80 detail width 60
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
   1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"* | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -442,6 +520,7 @@ view git.graph "Git: Graph" main count 9 width 80
   button "Copy hash" command git.graph_copy
   button "Rebase from here" command git.graph_rebase
     head "feat: two"
+    row ""
     row "Author  "/muted "Ada <ada@example.com>"
     row "Date    "/muted "2023-11-14 22:16"
   > row "Commit  "/muted 0b476490acfab76989b93e16a8667c0c3262d76c id copy:0b476490acfab76989b93e16a8667c0c3262d76c
@@ -450,7 +529,7 @@ view git.graph "Git: Graph" main count 9 width 80
 start git -c core.quotepath=false --no-optional-locks show -s --format=%B 0b476490acfab76989b93e16a8667c0c3262d76c
 start git -c core.quotepath=false --no-optional-locks diff-tree -r --numstat -z -M --no-commit-id c44df10cc03d0a5573feba1689f7827e0aec02e8 0b476490acfab76989b93e16a8667c0c3262d76c
 start git -c core.quotepath=false --no-optional-locks for-each-ref --contains 0b476490acfab76989b93e16a8667c0c3262d76c --format=%(refname) refs/heads refs/remotes
-view git.graph "Git: Graph" main count 9 width 80
+view git.graph "Git: Graph" main count 9 width 80 detail width 60
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
   1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"* | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -472,17 +551,18 @@ view git.graph "Git: Graph" main count 9 width 80
   button "Copy hash" command git.graph_copy
   button "Rebase from here" command git.graph_rebase
     head "feat: two"
+    row ""
     row "Author  "/muted "Ada <ada@example.com>"
     row "Date    "/muted "2023-11-14 22:16"
   > row "Commit  "/muted 0b476490acfab76989b93e16a8667c0c3262d76c id copy:0b476490acfab76989b93e16a8667c0c3262d76c
     row "Parent  "/muted "c44df10 feat: one" id parent:c44df10cc03d0a5573feba1689f7827e0aec02e8
-    row "In      "/muted feat/ref " " main/ref " " origin/feat/remote " "
+    row "In      "/muted feat/ref " " main/ref " " origin/feat/remote
     head Files "  1"/muted "  +1"/added " −0"/removed
     columns File/fill +/2 −/2
     row f.txt | +1/added | −0/removed id file:f.txt
 > move git.graph 5 2
 keep git.graph "all\n0b476490acfab76989b93e16a8667c0c3262d76c"
-view git.graph "Git: Graph" main count 9 width 80
+view git.graph "Git: Graph" main count 9 width 80 detail width 60
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
   1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"* | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -503,11 +583,12 @@ view git.graph "Git: Graph" main count 9 width 80
   button Pull command git.graph_pull
   button "Copy hash" command git.graph_copy
     head "feat: two"
+    row ""
     row "Author  "/muted "Ada <ada@example.com>"
     row "Date    "/muted "2023-11-14 22:16"
   > row "Commit  "/muted 0b476490acfab76989b93e16a8667c0c3262d76c id copy:0b476490acfab76989b93e16a8667c0c3262d76c
     row "Parent  "/muted "c44df10 feat: one" id parent:c44df10cc03d0a5573feba1689f7827e0aec02e8
-    row "In      "/muted feat/ref " " main/ref " " origin/feat/remote " "
+    row "In      "/muted feat/ref " " main/ref " " origin/feat/remote
     head Files "  1"/muted "  +1"/added " −0"/removed
     columns File/fill +/2 −/2
     row f.txt | +1/added | −0/removed id file:f.txt
@@ -585,7 +666,7 @@ start git -c core.quotepath=false --no-optional-locks for-each-ref --contains 0b
 keep git.graph "all\n0b476490acfab76989b93e16a8667c0c3262d76c"
 > move git.graph 7 2
 keep git.graph "all\n5b2f46955cd59cb4d4164d5c9ea6b73dfe17df0c"
-view git.graph "Git: Graph" main count 9 width 80
+view git.graph "Git: Graph" main count 9 width 80 detail width 60
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
   1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"* | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -607,6 +688,7 @@ view git.graph "Git: Graph" main count 9 width 80
   button "Copy hash" command git.graph_copy
   button "Rebase from here" command git.graph_rebase
     head "side: s"
+    row ""
     row "Author  "/muted "Ada <ada@example.com>"
     row "Date    "/muted "2023-11-14 22:19"
   > row "Commit  "/muted 5b2f46955cd59cb4d4164d5c9ea6b73dfe17df0c id copy:5b2f46955cd59cb4d4164d5c9ea6b73dfe17df0c
@@ -615,7 +697,7 @@ view git.graph "Git: Graph" main count 9 width 80
 start git -c core.quotepath=false --no-optional-locks show -s --format=%B 5b2f46955cd59cb4d4164d5c9ea6b73dfe17df0c
 start git -c core.quotepath=false --no-optional-locks diff-tree -r --numstat -z -M --no-commit-id 62b15a091d15a0aebafecb18d8f6326514f2007c 5b2f46955cd59cb4d4164d5c9ea6b73dfe17df0c
 start git -c core.quotepath=false --no-optional-locks for-each-ref --contains 5b2f46955cd59cb4d4164d5c9ea6b73dfe17df0c --format=%(refname) refs/heads refs/remotes
-view git.graph "Git: Graph" main count 9 width 80
+view git.graph "Git: Graph" main count 9 width 80 detail width 60
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
   1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"* | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -637,11 +719,12 @@ view git.graph "Git: Graph" main count 9 width 80
   button "Copy hash" command git.graph_copy
   button "Rebase from here" command git.graph_rebase
     head "side: s"
+    row ""
     row "Author  "/muted "Ada <ada@example.com>"
     row "Date    "/muted "2023-11-14 22:19"
   > row "Commit  "/muted 5b2f46955cd59cb4d4164d5c9ea6b73dfe17df0c id copy:5b2f46955cd59cb4d4164d5c9ea6b73dfe17df0c
     row "Parent  "/muted "62b15a0 main: five" id parent:62b15a091d15a0aebafecb18d8f6326514f2007c
-    row "In      "/muted side/ref " "
+    row "In      "/muted side/ref
     head Files "  1"/muted "  +1"/added " −0"/removed
     columns File/fill +/2 −/2
     row s.txt | +1/added | −0/removed id file:s.txt
@@ -732,7 +815,7 @@ ask "Search the graph: message, author or hash"
 > answer feat
 say "3 commits hold feat"
 keep git.graph "all\n2f338a0dde546bd26bc4bea753424ae0c155d5c4"
-view git.graph "Git: Graph" main count 9 width 80
+view git.graph "Git: Graph" main count 9 width 80 detail width 60
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
   1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"* | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -754,6 +837,7 @@ view git.graph "Git: Graph" main count 9 width 80
   button "Copy hash" command git.graph_copy
   button "Rebase from here" command git.graph_rebase
     head "Merge feat"
+    row ""
     row "Author  "/muted "Ada <ada@example.com>"
     row "Date    "/muted "2023-11-14 22:18"
   > row "Commit  "/muted 2f338a0dde546bd26bc4bea753424ae0c155d5c4 id copy:2f338a0dde546bd26bc4bea753424ae0c155d5c4
@@ -761,7 +845,7 @@ view git.graph "Git: Graph" main count 9 width 80
     row "Parent  "/muted "0b47649 feat: two" id parent:0b476490acfab76989b93e16a8667c0c3262d76c
 > run git.graph_next
 keep git.graph "all\n0b476490acfab76989b93e16a8667c0c3262d76c"
-view git.graph "Git: Graph" main count 9 width 80
+view git.graph "Git: Graph" main count 9 width 80 detail width 60
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
   1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"* | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -783,6 +867,7 @@ view git.graph "Git: Graph" main count 9 width 80
   button "Copy hash" command git.graph_copy
   button "Rebase from here" command git.graph_rebase
     head "feat: two"
+    row ""
     row "Author  "/muted "Ada <ada@example.com>"
     row "Date    "/muted "2023-11-14 22:16"
   > row "Commit  "/muted 0b476490acfab76989b93e16a8667c0c3262d76c id copy:0b476490acfab76989b93e16a8667c0c3262d76c
@@ -794,7 +879,7 @@ start git -c core.quotepath=false --no-optional-locks log --topo-order -z --deco
 start git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads refs/remotes
 start git -c core.quotepath=false --no-optional-locks remote -v
 keep git.graph "head\n0b476490acfab76989b93e16a8667c0c3262d76c"
-view git.graph "Git: Graph of HEAD" main count 8 width 80
+view git.graph "Git: Graph of HEAD" main count 8 width 80 detail width 60
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
   1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"* | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -815,6 +900,7 @@ view git.graph "Git: Graph of HEAD" main count 8 width 80
   button "Copy hash" command git.graph_copy
   button "Rebase from here" command git.graph_rebase
     head "feat: two"
+    row ""
     row "Author  "/muted "Ada <ada@example.com>"
     row "Date    "/muted "2023-11-14 22:16"
   > row "Commit  "/muted 0b476490acfab76989b93e16a8667c0c3262d76c id copy:0b476490acfab76989b93e16a8667c0c3262d76c

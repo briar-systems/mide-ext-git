@@ -1,0 +1,120 @@
+# text of a detail set in lines of its width, so none of it is cut
+
+use mide.view
+use std.text
+
+# what the lines a line of a message is wrapped to are hung under: its blanks and the mark of
+# a list's item, as "- " or "2. "
+fun lead(given: str) str do
+    var n: int = 0
+    for n < given.len and given[n + 1] == " " do n = n + 1 end
+    var item: str = given[n + 1..]
+    if text.starts(item, "- ") or text.starts(item, "* ") do ret given[..n + 2] end
+    var d: int = 0
+    for d < item.len and text.find("0123456789", item[d + 1]) != 0 do d = d + 1 end
+    if d > 0 and text.starts(item[d + 1..], ". ") do ret given[..n + d + 2] end
+    ret given[..n]
+end
+
+# parts led by others, in lines so many cells wide, those after the first set in under them.
+# a width of 0, of a detail not drawn yet, cuts nothing
+fun set(first: []view.part, rest: []view.part, width: num) [][]view.part do
+    if width <= 0 do
+        var out: []view.part = []
+        for p in first do out.push(p) end
+        for p in rest do out.push(p) end
+        ret [out]
+    end
+    var said: str = ""
+    for p in first do said = "{said}{p.text}" end
+    var blank: str = ""
+    for i in 1..view.measure(said) do blank = "{blank} " end
+    ret view.wrap(rest, width, first, [view.part{ text: blank }])
+end
+
+# a line of a message, a list's item hung under its text
+fun line(said: str, width: num) [][]view.part do
+    if said == "" do ret [[view.part{ text: "" }]] end
+    # each line of a quote has its mark
+    if width > 2 and text.starts(said, "> ") do
+        var quote: []view.part = [view.part{ text: "> ", tone: "muted" }]
+        ret view.wrap([view.part{ text: said[3..] }], width, quote, quote)
+    end
+    var l: str = lead(said)
+    ret set([view.part{ text: l }], [view.part{ text: said[l.len + 1..] }], width)
+end
+
+# whether a line ends a message as a trailer does, as "Signed-off-by: Ada"
+fun trailer(given: str) bool do
+    var word: str = text.split(given, " ")[1]
+    if word.len < 2 or word[word.len] != ":" do ret false end
+    if text.find("ABCDEFGHIJKLMNOPQRSTUVWXYZ", word[1]) == 0 do ret false end
+    for known in ["Cc:", "Fixes:", "Closes:", "Refs:", "Link:", "Bug:", "See:"] do
+        if word == known do ret true end
+    end
+    ret text.find(word, "-") != 0
+end
+
+# whether a line of a message may be joined with those around it: not one of a table, a
+# heading, a quote or a trailer
+fun plain(given: str) bool do
+    if given == "" or trailer(given) do ret false end
+    for mark in ["|", "#", ">", "\t"] do
+        if text.starts(given, mark) do ret false end
+    end
+    ret true
+end
+
+# the width a message was wrapped at by hand: its longest line of prose, or 0 when none is
+# long enough to have been. a line with a word too long to wrap, as an address, says nothing
+fun wrapped_at(given: []str) int do
+    var full: int = 0
+    for l in given do
+        var set_in: bool = text.starts(l, "    ") and text.trim(lead(l)) == ""
+        if not plain(l) or set_in or l.len <= full or l.len > 100 do cnt end
+        var long: bool = false
+        for word in text.split(l, " ") do
+            if word.len > 30 do long = true end
+        end
+        if not long do full = l.len end
+    end
+    if full < 50 do ret 0 end
+    ret full
+end
+
+# the lines of a message wrapped by hand put back together where a narrower width would leave
+# them ragged. a line goes on in the next when that one's first word had no room on it, at the
+# width the message was wrapped at, and is set in as its own text is
+fun joined(given: []str, width: num) []str do
+    var full: int = wrapped_at(given)
+    if width <= 0 or full <= width do ret given end
+    var out:  []str = []
+    var last: str   = ""     # the line before, as it was written
+    var hang: int   = 0      # how far in the text it belongs to is
+    var item: bool  = false  # which is a list's item
+    var code: bool  = false  # inside a fence
+    for l in given do
+        var fence: bool = text.starts(text.trim(l), "```")
+        var said:  str  = text.trim(l)
+        var under: str  = lead(l)
+        var mark:  bool = text.trim(under) != ""
+        # text set in by four is code, but under a list's item is the item's
+        var prose: bool = not code and not fence and (item or hang < 4) and plain(last) and plain(l)
+        var goes:  bool = prose and not mark and under.len == hang and last.len + 1 + text.split(said, " ")[1].len > full
+        if goes do out[out.len] = "{out[out.len]} {said}" end
+        if not goes do
+            out.push(l)
+            # a blank line in a list's item does not end it
+            if l != "" do
+                item = mark or item and under.len == hang and hang > 0
+                hang = under.len
+            end
+        end
+        last = l
+        if fence do
+            code = not code
+            last = ""
+        end
+    end
+    ret out
+end

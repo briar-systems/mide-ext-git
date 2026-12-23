@@ -14,9 +14,9 @@ start git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(re
 start git -c core.quotepath=false --no-optional-locks remote -v
 start git -c core.quotepath=false --no-optional-locks rev-parse --git-path rebase-merge/head-name --git-path rebase-apply/head-name --git-path MERGE_HEAD --git-path CHERRY_PICK_HEAD --git-path REVERT_HEAD
 read untracked true
-view git.rebase "Git: Rebase" main
+view git.rebase "Git: Rebase" main detail width 0
   columns Action/7 Commit/8 Message/fill
-view git.graph "Git: Graph" main count 0 width 80
+view git.graph "Git: Graph" main count 0 width 80 detail width 60
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
 view git.changes "Git 3"
   row main/head " → " origin/main/remote "  ↑7"/muted id head

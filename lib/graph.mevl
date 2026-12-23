@@ -9,6 +9,7 @@ use lib.lanes
 use lib.log
 use lib.pages
 use lib.planner
+use lib.prose
 use lib.refs
 use lib.status
 use lib.when
@@ -153,6 +154,7 @@ fun spec() view.spec do
         cursor: "part",
         moved: moved,
         resized: resized,
+        detail_resized: fun(w: num) do detail_now() end,
         detail_pick: detail_pick,
         restore: restore
     }
@@ -339,39 +341,50 @@ fun buttons(c: log.commit, l: refs.label) []view.button do
     ]
 end
 
+# add what is said of a commit to its detail, in lines under one another, the first of which
+# can be chosen when it has an id
+fun tell(out: []view.row, id: str, name: str, what: []view.part, w: num) do
+    for i, l in prose.set([part(name, "muted")], what, w) do
+        if i == 1 and id != "" do out.push(view.row{ id: id, parts: l }) end
+        if i > 1 or id == "" do out.push(view.row{ parts: l }) end
+    end
+end
+
 # the rows of a commit's detail: what the log told of it at once, and with what more was
 # read, its whole message, the branches that hold it, and its files with their counts
 fun detail_rows(c: log.commit, got: rec) []view.row do
     var out: []view.row = []
-    out.push(view.row{ head: true, text: c.subject })
+    var w: num = view.detail_width(GRAPH)
+    for l in prose.set([], [part(c.subject)], w) do out.push(view.row{ head: true, parts: l }) end
     if got.body != nil do
         var body:  []str = text.split(text.trim(got.body), "\n")
         var first: bool  = true
-        for k, line in body do
-            if k == 1 do cnt end
+        for line in prose.joined(body[2..], w) do
             if first and line == "" do cnt end
+            if first do out.push(view.row{}) end
             first = false
-            out.push(view.row{ text: line })
+            for l in prose.line(line, w) do out.push(view.row{ parts: l }) end
         end
     end
-    out.push(view.row{ parts: [part("Author  ", "muted"), part("{c.author} <{c.email}>")] })
-    out.push(view.row{ parts: [part("Date    ", "muted"), part(when.minute(c.date))] })
-    out.push(view.row{ id: "copy:{c.oid}", parts: [part("Commit  ", "muted"), part(c.oid)] })
+    out.push(view.row{})
+    tell(out, "", "Author  ", [part("{c.author} <{c.email}>")], w)
+    tell(out, "", "Date    ", [part(when.minute(c.date))], w)
+    tell(out, "copy:{c.oid}", "Commit  ", [part(c.oid)], w)
     for p in c.parents do
-        var said: str = p[..7]
+        var from: str = p[..7]
         var at:   any = at_oid[p]
-        if at != nil do said = "{said} {commits[at].subject}" end
-        out.push(view.row{ id: "parent:{p}", parts: [part("Parent  ", "muted"), part(said)] })
+        if at != nil do from = "{from} {commits[at].subject}" end
+        tell(out, "parent:{p}", "Parent  ", [part(from)], w)
     end
     if got.holds != nil do
-        var held: []view.part = [part("In      ", "muted")]
+        var held: []view.part = []
         for ref in text.split(text.trim(got.holds), "\n") do
             if ref == "" or text.ends(ref, "/HEAD") do cnt end
             var l: refs.label = refs.named(ref)
+            if held.len > 0 do held.push(part(" ")) end
             held.push(part(l.name, badge(l)))
-            held.push(part(" "))
         end
-        if held.len > 1 do out.push(view.row{ parts: held }) end
+        if held.len > 0 do tell(out, "", "In      ", held, w) end
     end
     if got.files != nil do
         var counts:  []status.count = status.counts(got.files)
