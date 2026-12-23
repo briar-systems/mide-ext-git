@@ -142,6 +142,8 @@ wait 0.2
 resize git.graph 30
 resize git.graph 60
 resize git.graph 80
+resize_detail git.graph 24
+resize_detail git.graph 60
 # on main's label, the buttons are a branch's
 move git.graph 1 1
 wait 0.2

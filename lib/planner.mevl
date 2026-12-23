@@ -3,6 +3,7 @@
 
 use lib.actions
 use lib.git
+use lib.prose
 use lib.rebase
 use mide.command
 use mide.editor
@@ -44,7 +45,7 @@ fun explain() do
     var off:  str         = p.problem
     if steps.len == 0 do off = "nothing is planned" end
     if p.problem != "" do
-        rows.push(view.row{ text: p.problem, tone: "error" })
+        for l in prose.set([], [view.part{ text: p.problem, tone: "error" }], view.detail_width(PLAN)) do rows.push(view.row{ parts: l }) end
     end
     or do
         rows.push(view.row{ text: "The todo, oldest first", head: true })
@@ -152,6 +153,7 @@ end
 fun add() do
     view.add(view.spec{
         name: PLAN,
+        detail_resized: fun(w: num) do if steps.len > 0 do explain() end end,
         title: "Git: Rebase",
         side: "main",
         empty: "nothing is planned: pick a base commit in the graph with i",
