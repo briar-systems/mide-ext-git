@@ -1,8 +1,9 @@
 # Git: Graph, a tab: the lanes of every branch, remote and tag, or of HEAD alone, with each
-# commit's message, labels, author, date and hash in columns, and beside it the detail of
+# commit's message, labels, author, date and hash in columns as they fit, and beside it the detail of
 # the commit or label the cursor is on, with buttons for what is done with it
 
 use lib.actions
+use lib.fit
 use lib.git
 use lib.lanes
 use lib.log
@@ -18,8 +19,7 @@ use mide.setting
 use mide.view
 use std.text
 
-var GRAPH:  str = "git.graph"
-var WIDEST: num = 41
+var GRAPH: str = "git.graph"
 
 var scope:    str           = ""  # "all" or "head", "" until the setting is read
 var commits:  []log.commit  = []
@@ -38,6 +38,8 @@ var query:    str           = ""
 var read_of:  str           = ""  # the commit whose detail was read last
 var read:     rec           = {}  # and what was read of it
 var found:    []num         = []
+var room:     num           = 0  # the cells a row has, 0 until the view is drawn
+var fits:     fit.fit       = fit.at(0, 1)  # what is shown of a commit in them
 
 fun part(t: str, tone: str = "", stops: bool = false) view.part do
     ret view.part{ text: t, tone: tone, stop: stops }
@@ -92,7 +94,11 @@ fun row_at(i: num) view.row do
         message.push(part(" "))
     end
     message.push(part(subject, "", true))
-    ret view.row{ id: c.oid, cells: [drawn(rows[i]), message, c.author, when.day(c.date), [part(c.oid[..7], "muted")]] }
+    var out: []any = [drawn(rows[i]), message]
+    if fits.author do out.push(c.author) end
+    if fits.date do out.push(when.day(c.date)) end
+    if fits.hash do out.push([part(c.oid[..7], "muted")]) end
+    ret view.row{ id: c.oid, cells: out }
 end
 
 fun fill(from: num, n: num) []view.row do
@@ -103,15 +109,21 @@ fun fill(from: num, n: num) []view.row do
     ret out
 end
 
-fun width() num do
+# work out what is shown in the room there is, and say whether that changed
+fun refit() bool do
     var w: num = 1
     for r in rows do
         if r.cells.len > w do w = r.cells.len end
     end
-    if w > WIDEST do w = WIDEST end
-    # as wide as its header at least
-    if w < 5 do w = 5 end
-    ret w
+    var was: str = "{fits}"
+    fits = fit.at(room, w)
+    ret "{fits}" != was
+end
+
+# lay the columns out again as the view's width changes
+fun resized(w: num) do
+    room = w
+    if refit() do view.columns(GRAPH, columns()) end
 end
 
 fun title() str do
@@ -120,13 +132,11 @@ fun title() str do
 end
 
 fun columns() []view.column do
-    ret [
-        view.column{ name: "Graph", width: width() },
-        view.column{ name: "Message" },
-        view.column{ name: "Author", width: 12 },
-        view.column{ name: "Date", width: 10 },
-        view.column{ name: "Commit", width: 7 }
-    ]
+    var out: []view.column = [view.column{ name: "Graph", width: fits.lanes }, view.column{ name: "Message" }]
+    if fits.author do out.push(view.column{ name: "Author", width: fit.AUTHOR }) end
+    if fits.date do out.push(view.column{ name: "Date", width: fit.DATE }) end
+    if fits.hash do out.push(view.column{ name: "Commit", width: fit.HASH }) end
+    ret out
 end
 
 fun spec() view.spec do
@@ -141,6 +151,7 @@ fun spec() view.spec do
         fill: fill,
         cursor: "part",
         moved: moved,
+        resized: resized,
         detail_pick: detail_pick,
         restore: restore
     }
@@ -181,6 +192,7 @@ fun load() do
         rows    = lanes.layout(oids, parents)
         loaded  = true
         read_of = ""
+        refit()
         view.title(GRAPH, title())
         view.columns(GRAPH, columns())
         view.count(GRAPH, commits.len)

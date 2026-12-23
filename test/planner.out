@@ -16,7 +16,7 @@ start git -c core.quotepath=false --no-optional-locks rev-parse --git-path rebas
 read untracked true
 view git.rebase "Git: Rebase" main
   columns Action/7 Commit/8 Message/fill
-view git.graph "Git: Graph" main count 0
+view git.graph "Git: Graph" main count 0 width 80
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
 view git.changes "Git 3"
   row main/head " → " origin/main/remote "  ↑7"/muted id head
@@ -50,7 +50,7 @@ start git -c core.quotepath=false --no-optional-locks log --topo-order -z --deco
 start git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads refs/remotes
 start git -c core.quotepath=false --no-optional-locks remote -v
 keep git.graph "all\nfaef10db962a7e392a6be49a32cf95b799b68972"
-view git.graph "Git: Graph" main count 9
+view git.graph "Git: Graph" main count 9 width 80
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
 > 1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"*^ | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -77,7 +77,7 @@ view git.graph "Git: Graph" main count 9
     row "Parent  "/muted "406b396 main: r2" id parent:406b39623d65ce57a5a72c75af2cf40d89b624d9
 > move git.graph 3 1
 keep git.graph "all\n5760989d3accab5a5063dad2d67f9e25e912f510"
-view git.graph "Git: Graph" main count 9
+view git.graph "Git: Graph" main count 9 width 80
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
   1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"* | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
@@ -106,7 +106,7 @@ view git.graph "Git: Graph" main count 9
 start git -c core.quotepath=false --no-optional-locks show -s --format=%B 5760989d3accab5a5063dad2d67f9e25e912f510
 start git -c core.quotepath=false --no-optional-locks diff-tree -r --numstat -z -M --no-commit-id 2f338a0dde546bd26bc4bea753424ae0c155d5c4 5760989d3accab5a5063dad2d67f9e25e912f510
 start git -c core.quotepath=false --no-optional-locks for-each-ref --contains 5760989d3accab5a5063dad2d67f9e25e912f510 --format=%(refname) refs/heads refs/remotes
-view git.graph "Git: Graph" main count 9
+view git.graph "Git: Graph" main count 9 width 80
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
   1 row ●/lane1 | main/head* " " v0.2/tag* " " "main: r3"* | Ada | 2023-11-14 | faef10d/muted id faef10db962a7e392a6be49a32cf95b799b68972
   2 row ●/lane1 | "main: r2"* | Ada | 2023-11-14 | 406b396/muted id 406b39623d65ce57a5a72c75af2cf40d89b624d9
