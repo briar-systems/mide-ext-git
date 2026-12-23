@@ -1,0 +1,27 @@
+use lib.fit
+use test.unit.check
+
+# what is shown at a width, as "lanes date author hash", a - for each left out
+fun shown(cells: num, lanes: num) str do
+    var f:   fit.fit = fit.at(cells, lanes)
+    var out: str     = "{f.lanes}"
+    if f.date do out = "{out} date" end
+    if not f.date do out = "{out} -" end
+    if f.author do out = "{out} author" end
+    if not f.author do out = "{out} -" end
+    if f.hash do out = "{out} hash" end
+    if not f.hash do out = "{out} -" end
+    ret out
+end
+
+check.about("what the graph shows")
+check.eq("everything before it is drawn", shown(0, 1), "5 date author hash")
+check.eq("everything in a wide view", shown(78, 1), "5 date author hash")
+check.eq("the hash is the first to go", shown(77, 1), "5 date author -")
+check.eq("then the author", shown(69, 1), "5 date - -")
+check.eq("then the date", shown(56, 1), "5 - - -")
+check.eq("the date with just the room", shown(57, 1), "5 date - -")
+check.eq("wide lanes leave less room", shown(78, 20), "20 date - -")
+check.eq("many lanes leave half of a slim view", shown(24, 30), "12 - - -")
+check.eq("and are cut in a wide one", shown(200, 90), "41 date author hash")
+check.eq("the lanes keep their header's width", shown(6, 1), "5 - - -")

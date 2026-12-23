@@ -4,6 +4,10 @@ state git.graph "all\n5760989d3accab5a5063dad2d67f9e25e912f510"
 run git.graph_open
 scroll git.graph 1 20
 wait 0.2
+# a slim pane keeps the lanes and the message alone, a wider one the date too, and a wide one all
+resize git.graph 30
+resize git.graph 60
+resize git.graph 80
 # on main's label, the buttons are a branch's
 move git.graph 1 1
 wait 0.2

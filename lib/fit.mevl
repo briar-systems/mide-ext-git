@@ -1,0 +1,41 @@
+# what the graph shows of a commit at a width: its lanes and its message always, and its
+# date, author and hash as there is room for each beside a message that can be read. what is
+# left out is in the commit's detail
+
+use std.math
+
+var AUTHOR:  num = 12
+var DATE:    num = 10
+var HASH:    num = 7
+var LEAST:   num = 5   # the lanes' column, as wide as its header
+var MOST:    num = 41  # and no wider, however many lanes there are
+var MESSAGE: num = 40  # the cells the message keeps before a column is shown beside it
+
+# lanes is the cells the lanes take, and the rest whether each column is shown
+def fit as {
+    lanes:  num
+    author: bool
+    date:   bool
+    hash:   bool
+}
+
+# lanes is the cells the widest row of them needs, and cells what a row has, or 0 when it is
+# not drawn yet, which shows everything
+fun at(cells: num, lanes: num) fit do
+    var w: num = lanes
+    if w > MOST do w = MOST end
+    if cells == 0 do
+        if w < LEAST do w = LEAST end
+        ret fit{ lanes: w, author: true, date: true, hash: true }
+    end
+    # the message has at least half of a slim view, whatever the lanes ask
+    if w > math.floor(cells / 2) do w = math.floor(cells / 2) end
+    if w < LEAST do w = LEAST end
+    # a cell parts each column from the one before
+    var spare: num  = cells - w - 1 - MESSAGE
+    var date:  bool = spare >= DATE + 1
+    if date do spare = spare - DATE - 1 end
+    var author: bool = date and spare >= AUTHOR + 1
+    if author do spare = spare - AUTHOR - 1 end
+    ret fit{ lanes: w, author: author, date: date, hash: author and spare >= HASH + 1 }
+end

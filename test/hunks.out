@@ -16,7 +16,7 @@ start git -c core.quotepath=false --no-optional-locks rev-parse --git-path rebas
 read untracked true
 view git.rebase "Git: Rebase" main
   columns Action/7 Commit/8 Message/fill
-view git.graph "Git: Graph" main count 0
+view git.graph "Git: Graph" main count 0 width 80
   columns Graph/5 Message/fill Author/12 Date/10 Commit/7
 view git.changes "Git 3"
 > row main/head " → " origin/main/remote "  ↑7"/muted id head
