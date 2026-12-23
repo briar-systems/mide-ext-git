@@ -15,6 +15,7 @@ use lib.when
 use mide.command
 use mide.editor
 use mide.event
+use mide.menu
 use mide.setting
 use mide.view
 use std.text
@@ -413,6 +414,11 @@ fun file_columns(got: rec) []view.column do
     ret [view.column{ name: "File" }, view.column{ name: "+", width: plus }, view.column{ name: "−", width: minus }]
 end
 
+# which commit it is, when it was made and by whom, on one line, the name last as it may be long
+fun brief(c: log.commit) []view.part do
+    ret [part("{c.oid[..7]} · {when.day(c.date)} · {c.author}", "muted")]
+end
+
 # fill the detail of the commit the cursor is on with what is known of it, and the buttons of
 # the commit or label, at once
 fun detail_now() do
@@ -420,7 +426,7 @@ fun detail_now() do
     if c == nil do ret end
     var got: rec = {}
     if read_of == c.oid do got = read end
-    view.detail(GRAPH, detail_rows(c, got), buttons(c, label_here()), file_columns(got))
+    view.detail(GRAPH, detail_rows(c, got), buttons(c, label_here()), file_columns(got), brief(c))
 end
 
 # read the rest of a commit's detail and fill it, when the cursor is still on it
@@ -445,7 +451,7 @@ fun detail(oid: str) do
         read_of = oid
         read    = got
         if oid != here do ret end
-        view.detail(GRAPH, detail_rows(c, got), buttons(c, label_here()), file_columns(got))
+        view.detail(GRAPH, detail_rows(c, got), buttons(c, label_here()), file_columns(got), brief(c))
     end)
 end
 
@@ -691,6 +697,16 @@ fun setup() do
         command.spec{ name: "git.graph_refresh", title: "Git: Read the Graph Again", keys: "shift+r", at: GRAPH, hint: "refresh", run: load }
     ]
     for k in keys do command.add(k) end
+
+    # what the buttons do, for the mouse where the detail is not beside the graph
+    var offers: [][]str = [
+        ["git.graph_checkout", "Checkout"], ["git.graph_branch", "Branch Here"], ["git.graph_pick", "Cherry-pick"],
+        ["git.graph_revert", "Revert"], ["git.graph_reset", "Reset Here"], ["git.graph_tag", "Tag"],
+        ["git.graph_copy", "Copy the Hash"], ["git.graph_rebase", "Rebase From Here"], ["git.graph_merge", "Merge Into HEAD"],
+        ["git.graph_onto", "Rebase HEAD Onto"], ["git.graph_delete", "Delete the Branch"], ["git.graph_push", "Push the Branch"],
+        ["git.graph_pull", "Pull the Branch"]
+    ]
+    for o in offers do menu.add(menu.spec{ at: "pane", command: o[1], label: o[2] }) end
     git.on_change(fun() do
         if loaded and view.shown(GRAPH) do load() end
     end)

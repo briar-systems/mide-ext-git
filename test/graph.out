@@ -74,6 +74,7 @@ view git.graph "Git: Graph" main count 9 width 80
   8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
   9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
   detail
+  brief "faef10d · 2023-11-14 · Ada"/muted
   button Checkout command git.graph_checkout
   button "Branch here" command git.graph_branch
   button Cherry-pick command git.graph_pick off "it is HEAD"
@@ -104,6 +105,7 @@ view git.graph "Git: Graph" main count 9 width 80
   8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
   9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
   detail
+  brief "faef10d · 2023-11-14 · Ada"/muted
   button Checkout command git.graph_checkout
   button "Branch here" command git.graph_branch
   button Cherry-pick command git.graph_pick off "it is HEAD"
@@ -135,6 +137,7 @@ view git.graph "Git: Graph" main count 9 width 30
   8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* id 62b15a091d15a0aebafecb18d8f6326514f2007c
   9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* id 7cdabd710e87110d076501311f2080d85cd7c50e
   detail
+  brief "faef10d · 2023-11-14 · Ada"/muted
   button Checkout command git.graph_checkout
   button "Branch here" command git.graph_branch
   button Cherry-pick command git.graph_pick off "it is HEAD"
@@ -166,6 +169,7 @@ view git.graph "Git: Graph" main count 9 width 60
   8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | 2023-11-14 id 62b15a091d15a0aebafecb18d8f6326514f2007c
   9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | 2023-11-14 id 7cdabd710e87110d076501311f2080d85cd7c50e
   detail
+  brief "faef10d · 2023-11-14 · Ada"/muted
   button Checkout command git.graph_checkout
   button "Branch here" command git.graph_branch
   button Cherry-pick command git.graph_pick off "it is HEAD"
@@ -197,6 +201,7 @@ view git.graph "Git: Graph" main count 9 width 80
   8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
   9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
   detail
+  brief "faef10d · 2023-11-14 · Ada"/muted
   button Checkout command git.graph_checkout
   button "Branch here" command git.graph_branch
   button Cherry-pick command git.graph_pick off "it is HEAD"
@@ -228,6 +233,7 @@ view git.graph "Git: Graph" main count 9 width 80
   8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
   9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
   detail
+  brief "faef10d · 2023-11-14 · Ada"/muted
   button Checkout command git.graph_checkout off "it is checked out"
   button "Merge into HEAD" command git.graph_merge off "it is checked out"
   button "Rebase onto" command git.graph_onto off "it is checked out"
@@ -282,6 +288,7 @@ view git.graph "Git: Graph" main count 9 width 80
   8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
   9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
   detail
+  brief "faef10d · 2023-11-14 · Ada"/muted
   button Checkout command git.graph_checkout
   button "Branch here" command git.graph_branch
   button Cherry-pick command git.graph_pick off "it is HEAD"
@@ -318,6 +325,7 @@ view git.graph "Git: Graph" main count 9 width 80
   8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
   9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
   detail
+  brief "2f338a0 · 2023-11-14 · Ada"/muted
   button Checkout command git.graph_checkout
   button "Branch here" command git.graph_branch
   button Cherry-pick command git.graph_pick
@@ -348,6 +356,7 @@ view git.graph "Git: Graph" main count 9 width 80
   8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
   9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
   detail
+  brief "2f338a0 · 2023-11-14 · Ada"/muted
   button Checkout command git.graph_checkout
   button "Branch here" command git.graph_branch
   button Cherry-pick command git.graph_pick
@@ -389,6 +398,7 @@ view git.graph "Git: Graph" main count 9 width 80
   8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
   9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
   detail
+  brief "2f338a0 · 2023-11-14 · Ada"/muted
   button Checkout command git.graph_checkout
   button "Branch here" command git.graph_branch
   button Cherry-pick command git.graph_pick
@@ -422,6 +432,7 @@ view git.graph "Git: Graph" main count 9 width 80
   8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
   9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
   detail
+  brief "0b47649 · 2023-11-14 · Ada"/muted
   button Checkout command git.graph_checkout
   button "Branch here" command git.graph_branch
   button Cherry-pick command git.graph_pick
@@ -451,6 +462,7 @@ view git.graph "Git: Graph" main count 9 width 80
   8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
   9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
   detail
+  brief "0b47649 · 2023-11-14 · Ada"/muted
   button Checkout command git.graph_checkout
   button "Branch here" command git.graph_branch
   button Cherry-pick command git.graph_pick
@@ -482,6 +494,7 @@ view git.graph "Git: Graph" main count 9 width 80
   8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
   9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
   detail
+  brief "0b47649 · 2023-11-14 · Ada"/muted
   button Checkout command git.graph_checkout
   button "Merge into HEAD" command git.graph_merge
   button "Rebase onto" command git.graph_onto
@@ -584,6 +597,7 @@ view git.graph "Git: Graph" main count 9 width 80
   8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
   9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
   detail
+  brief "5b2f469 · 2023-11-14 · Ada"/muted
   button Checkout command git.graph_checkout
   button "Branch here" command git.graph_branch
   button Cherry-pick command git.graph_pick
@@ -613,6 +627,7 @@ view git.graph "Git: Graph" main count 9 width 80
   8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
   9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
   detail
+  brief "5b2f469 · 2023-11-14 · Ada"/muted
   button Checkout command git.graph_checkout
   button "Branch here" command git.graph_branch
   button Cherry-pick command git.graph_pick
@@ -729,6 +744,7 @@ view git.graph "Git: Graph" main count 9 width 80
   8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
   9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
   detail
+  brief "2f338a0 · 2023-11-14 · Ada"/muted
   button Checkout command git.graph_checkout
   button "Branch here" command git.graph_branch
   button Cherry-pick command git.graph_pick
@@ -757,6 +773,7 @@ view git.graph "Git: Graph" main count 9 width 80
   8 row ●/lane1 ─/lane3 ┼/lane2 ─╯/lane3 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
   9 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
   detail
+  brief "0b47649 · 2023-11-14 · Ada"/muted
   button Checkout command git.graph_checkout
   button "Branch here" command git.graph_branch
   button Cherry-pick command git.graph_pick
@@ -788,6 +805,7 @@ view git.graph "Git: Graph of HEAD" main count 8 width 80
   7 row ●/lane1 " " │/lane2 | "main: five"* | Ada | 2023-11-14 | 62b15a0/muted id 62b15a091d15a0aebafecb18d8f6326514f2007c
   8 row ●/lane1 ─╯/lane2 | v0.1/tag* " " origin/main/remote* " " "base: numbers and a"* | Ada | 2023-11-14 | 7cdabd7/muted id 7cdabd710e87110d076501311f2080d85cd7c50e
   detail
+  brief "0b47649 · 2023-11-14 · Ada"/muted
   button Checkout command git.graph_checkout
   button "Branch here" command git.graph_branch
   button Cherry-pick command git.graph_pick
