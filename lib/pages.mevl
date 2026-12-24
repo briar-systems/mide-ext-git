@@ -8,6 +8,9 @@ use mide.command
 use mide.editor
 use std.text
 
+var diff_in:  str = ""  # the folder the diff on its page is of
+var stash_in: str = ""  # and the stash
+
 var DIFF:   str = "git.diff"
 var STASH:  str = "git.stash"
 var COMMIT: str = "git.commit"
@@ -38,6 +41,7 @@ fun show_file(of: str, file: str, again: bool = false) do
             editor.warn(text.trim(said))
             ret
         end
+        diff_in = git.here()
         kind  = of
         path  = file
         files = diff.parse(out)
@@ -92,7 +96,7 @@ fun discard_hunk() do
     end
     var p: str = hunk_here()
     if p == "" do ret end
-    editor.confirm("throw this hunk of {path} away?", fun() do moved(actions.discard_hunk(p), "threw the hunk away") end)
+    git.confirm("throw this hunk of {path} away?", fun() do moved(actions.discard_hunk(p), "threw the hunk away") end)
 end
 
 # show a stash, with what is done with it on keys of its page
@@ -105,6 +109,7 @@ fun show_stash(ref: str) do
             editor.warn("{ref} cannot be read")
             ret
         end
+        stash_in  = git.here()
         stash_ref = ref
         stash_oid = text.trim(got.oid)
         page(STASH, ref, got.patch, true)
@@ -131,7 +136,7 @@ fun stash(what: str, good: str) do
             end
         end
         if what == "drop" do
-            editor.confirm("drop {ref}? what it holds is lost", fun() do git.act(actions.stash("drop", ref), "dropped {ref}", gone) end)
+            git.confirm("drop {ref}? what it holds is lost", fun() do git.act(actions.stash("drop", ref), "dropped {ref}", gone) end)
             ret
         end
         git.act(actions.stash(what, ref), good, gone)
@@ -156,11 +161,15 @@ fun show_commit(oid: str, parent: str = "", file: str = "") do
     end)
 end
 
+fun on_stash(what: str, good: str) do
+    git.within(stash_in, fun() do stash(what, good) end)
+end
+
 fun setup() do
-    command.add(command.spec{ name: "git.hunk_stage", title: "Git: Stage the Hunk", keys: "s", at: DIFF, hint: "stage hunk", run: stage_hunk })
-    command.add(command.spec{ name: "git.hunk_unstage", title: "Git: Unstage the Hunk", keys: "u", at: DIFF, hint: "unstage hunk", run: unstage_hunk })
-    command.add(command.spec{ name: "git.hunk_discard", title: "Git: Throw the Hunk Away", keys: "d", at: DIFF, hint: "discard hunk", run: discard_hunk })
-    command.add(command.spec{ name: "git.stash_apply", title: "Git: Apply the Stash", keys: "a", at: STASH, hint: "apply", run: fun() do stash("apply", "applied {stash_ref}") end })
-    command.add(command.spec{ name: "git.stash_pop", title: "Git: Pop the Stash", keys: "p", at: STASH, hint: "pop", run: fun() do stash("pop", "popped {stash_ref}") end })
-    command.add(command.spec{ name: "git.stash_drop", title: "Git: Drop the Stash", keys: "d", at: STASH, hint: "drop", run: fun() do stash("drop", "") end })
+    command.add(command.spec{ name: "git.hunk_stage", title: "Git: Stage the Hunk", keys: "s", at: DIFF, hint: "stage hunk", run: fun() do git.within(diff_in, stage_hunk) end })
+    command.add(command.spec{ name: "git.hunk_unstage", title: "Git: Unstage the Hunk", keys: "u", at: DIFF, hint: "unstage hunk", run: fun() do git.within(diff_in, unstage_hunk) end })
+    command.add(command.spec{ name: "git.hunk_discard", title: "Git: Throw the Hunk Away", keys: "d", at: DIFF, hint: "discard hunk", run: fun() do git.within(diff_in, discard_hunk) end })
+    command.add(command.spec{ name: "git.stash_apply", title: "Git: Apply the Stash", keys: "a", at: STASH, hint: "apply", run: fun() do on_stash("apply", "applied {stash_ref}") end })
+    command.add(command.spec{ name: "git.stash_pop", title: "Git: Pop the Stash", keys: "p", at: STASH, hint: "pop", run: fun() do on_stash("pop", "popped {stash_ref}") end })
+    command.add(command.spec{ name: "git.stash_drop", title: "Git: Drop the Stash", keys: "d", at: STASH, hint: "drop", run: fun() do on_stash("drop", "") end })
 end

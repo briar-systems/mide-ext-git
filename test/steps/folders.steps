@@ -1,0 +1,13 @@
+# a project of two folders: the panel follows the one worked in, and a commit begun in one is
+# made there though another is worked in by the time its message is written
+run git.show
+join /lib
+open /lib/a.txt
+run git.commit
+open nums.txt
+write
+| for the lib
+run git.folder
+answer in:/lib
+open a.txt
+leave /lib

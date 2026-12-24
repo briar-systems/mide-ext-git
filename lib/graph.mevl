@@ -32,6 +32,7 @@ var remotes:  []refs.remote = []
 var loaded:   bool          = false
 var busy:     bool          = false
 var again:    bool          = false
+var seen:     str           = ""     # the folder the commits were read in
 var target:   rec           = nil  # what to put the cursor on once read: {oid, ref}
 var here:     str           = ""   # the commit the cursor is on
 var stop:     num           = 1    # and its stop: its labels first, then its message
@@ -129,8 +130,11 @@ fun resized(w: num) do
 end
 
 fun title() str do
-    if scope == "head" do ret "Git: Graph of HEAD" end
-    ret "Git: Graph"
+    var said: str = "Git: Graph"
+    if git.several() do said = "Git: Graph of {git.name_of(seen)}" end
+    if scope != "head" do ret said end
+    if git.several() do ret "{said}, HEAD" end
+    ret "{said} of HEAD"
 end
 
 fun columns() []view.column do
@@ -147,7 +151,7 @@ fun spec() view.spec do
         title: title(),
         side: "main",
         empty: "no commits to show",
-        pick: fun(id: str) do pages.show_commit(id) end,
+        pick: fun(id: str) do git.within(seen, fun() do pages.show_commit(id) end) end,
         columns: columns(),
         count: commits.len,
         fill: fill,
@@ -155,7 +159,7 @@ fun spec() view.spec do
         moved: moved,
         resized: resized,
         detail_resized: fun(w: num) do detail_now() end,
-        detail_pick: detail_pick,
+        detail_pick: fun(id: str) do git.within(seen, fun() do detail_pick(id) end) end,
         restore: restore
     }
 end
@@ -166,6 +170,15 @@ end
 
 # read the log, the branches and the remotes, and lay the lanes out
 fun load() do
+    git.within(git.shown, load_here)
+end
+
+# read it when another folder came to be shown while the graph was out of sight
+fun keep_up() do
+    if loaded and seen != git.shown and view.shown(GRAPH) do load() end
+end
+
+fun load_here() do
     read_scope()
     if busy do
         again = true
@@ -178,6 +191,13 @@ fun load() do
         remotes: ["remote", "-v"]
     }, fun(got: rec) do
         busy    = false
+        # another folder is shown by now
+        if git.here() != git.shown do
+            again = false
+            load()
+            ret
+        end
+        seen    = git.here()
         commits = []
         if got.log != nil do commits = log.parse(got.log) end
         branches = []
@@ -254,7 +274,7 @@ fun moved(id: str, s: num) do
     view.state(GRAPH, "{scope}\n{id}")
     detail_now()
     event.stop(timer)
-    if read_of != id do timer = event.after(0.1, fun() do detail(id) end) end
+    if read_of != id do timer = event.after(0.1, fun() do git.within(seen, fun() do detail(id) end) end) end
 end
 
 fun commit_here() log.commit do
@@ -461,6 +481,8 @@ fun detail(oid: str) do
         files: files,
         holds: ["for-each-ref", "--contains", oid, "--format=%(refname)", "refs/heads", "refs/remotes"]
     }, fun(got: rec) do
+        # the graph may be of another folder by now
+        if git.here() != seen do ret end
         read_of = oid
         read    = got
         if oid != here do ret end
@@ -524,7 +546,7 @@ end
 fun branch_here() do
     var c: log.commit = need_commit()
     if c == nil do ret end
-    editor.ask("New branch at {c.oid[..7]}", "", fun(name: str) do
+    git.ask("New branch at {c.oid[..7]}", "", fun(name: str) do
         git.act(actions.branch_here(name, c.oid), "made {name}")
     end)
 end
@@ -544,13 +566,13 @@ end
 fun reset() do
     var c: log.commit = need_commit()
     if c == nil do ret end
-    editor.pick("Reset HEAD to {c.oid[..7]}", [
+    git.pick("Reset HEAD to {c.oid[..7]}", [
         editor.item{ id: "soft", label: "Soft", detail: "keep every change, staged" },
         editor.item{ id: "mixed", label: "Mixed", detail: "keep every change, unstaged" },
         editor.item{ id: "hard", label: "Hard", detail: "throw every change away" }
     ], fun(mode: str) do
         if mode == "hard" do
-            editor.confirm("throw away every change and every commit after {c.oid[..7]}?", fun() do
+            git.confirm("throw away every change and every commit after {c.oid[..7]}?", fun() do
                 git.act(actions.reset(mode, c.oid), "reset to {c.oid[..7]}")
             end)
             ret
@@ -562,8 +584,8 @@ end
 fun tag() do
     var c: log.commit = need_commit()
     if c == nil do ret end
-    editor.ask("Tag {c.oid[..7]}", "", fun(name: str) do
-        editor.ask("Message of {name}, none for a light tag", "", fun(message: str) do
+    git.ask("Tag {c.oid[..7]}", "", fun(name: str) do
+        git.ask("Message of {name}, none for a light tag", "", fun(message: str) do
             git.act(actions.tag(name, c.oid, message), "tagged {name}")
         end, true)
     end)
@@ -594,7 +616,7 @@ end
 fun onto() do
     var l: refs.label = need_branch()
     if l == nil do ret end
-    editor.confirm("rebase HEAD onto {l.name}?", fun() do git.act(actions.rebase_onto(l.name), "rebased onto {l.name}") end)
+    git.confirm("rebase HEAD onto {l.name}?", fun() do git.act(actions.rebase_onto(l.name), "rebased onto {l.name}") end)
 end
 
 fun delete() do
@@ -604,10 +626,10 @@ fun delete() do
     if b == nil do ret end
     var where: str = "here"
     if b.remote do where = "on its remote" end
-    editor.confirm("delete {b.name} {where}?", fun() do
+    git.confirm("delete {b.name} {where}?", fun() do
         git.act(actions.delete_branch(b, false, remotes), "deleted {b.name}", fun(code: num) do
             if code != 0 and not b.remote do
-                editor.confirm("{b.name} is not merged. delete it anyway?", fun() do
+                git.confirm("{b.name} is not merged. delete it anyway?", fun() do
                     git.act(actions.delete_branch(b, true, remotes), "deleted {b.name}")
                 end)
             end
@@ -665,7 +687,7 @@ fun next(by: num) do
 end
 
 fun search() do
-    editor.ask("Search the graph: message, author or hash", query, fun(what: str) do
+    git.ask("Search the graph: message, author or hash", query, fun(what: str) do
         query = what
         found = log.search(commits, what)
         if found.len == 0 do
@@ -684,6 +706,10 @@ fun toggle() do
     if here != "" do target = { oid: here, ref: "" } end
     view.state(GRAPH, "{scope}\n{here}")
     load()
+end
+
+fun on_seen(what: fun()) fun() do
+    ret fun() do git.within(seen, what) end
 end
 
 fun setup() do
@@ -709,7 +735,11 @@ fun setup() do
         command.spec{ name: "git.graph_scope", title: "Git: Graph of Every Branch or of HEAD", keys: "a", at: GRAPH, hint: "all/HEAD", run: toggle },
         command.spec{ name: "git.graph_refresh", title: "Git: Read the Graph Again", keys: "shift+r", at: GRAPH, hint: "refresh", run: load }
     ]
-    for k in keys do command.add(k) end
+    # a key acts on the commits that are shown
+    for k in keys do
+        k.run = on_seen(k.run)
+        command.add(k)
+    end
 
     # what the buttons do, for the mouse where the detail is not beside the graph
     var offers: [][]str = [
