@@ -1,0 +1,274 @@
+> start
+watch .git/index
+watch .git/HEAD
+watch .git/refs
+read poll 5
+read recent 10
+start git -c core.quotepath=false --no-optional-locks status --porcelain=v2 --branch --show-stash -z
+start git -c core.quotepath=false --no-optional-locks diff --numstat -z
+start git -c core.quotepath=false --no-optional-locks diff --cached --numstat -z -M
+start git -c core.quotepath=false --no-optional-locks log --topo-order --max-count=10 -z --format=%H%x00%P%x00%D%x00%an%x00%ae%x00%at%x00%s HEAD --
+start git -c core.quotepath=false --no-optional-locks describe --tags --long HEAD
+start git -c core.quotepath=false --no-optional-locks stash list -z --format=%gd%x00%H%x00%at%x00%gs
+start git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads
+start git -c core.quotepath=false --no-optional-locks remote -v
+start git -c core.quotepath=false --no-optional-locks rev-parse --git-path rebase-merge/head-name --git-path rebase-apply/head-name --git-path MERGE_HEAD --git-path CHERRY_PICK_HEAD --git-path REVERT_HEAD
+read untracked true
+view git.rebase "Git: Rebase" main detail width 0
+  columns Action/7 Commit/8 Message/fill
+view git.graph "Git: Graph" main count 0 width 0 detail width 0
+  columns Graph/5 Message/fill Author/12 Date/10 Commit/7
+view git.changes "Git 3"
+> row main/head " → " origin/main/remote "  ↑7"/muted id head
+  row faef10d/muted " main: r3" id commit:faef10db962a7e392a6be49a32cf95b799b68972
+  row v0.2/tag id tag:v0.2
+  head Staged "  1"/muted id sec:staged
+    row "old.txt → new name.txt" id "staged:new name.txt" mark R tone changed
+  head Changes "  1"/muted "  +2"/added " −2"/removed id sec:changed
+    row nums.txt "  +2"/added " −2"/removed id changed:nums.txt mark M tone changed
+  head Untracked "  1"/muted id sec:new
+    row "new file.txt" id "new:new file.txt" mark ? tone added
+  head Stashes "  1"/muted id sec:stashes
+    row stash@{0}/muted " WIP on main: faef10d main: r3" id stash:stash@{0}
+  head Branches "  3"/muted id sec:branches folded
+  head "Recent commits" "  8"/muted id sec:recent
+    row faef10d/muted " main: r3" id commit:faef10db962a7e392a6be49a32cf95b799b68972
+    row 406b396/muted " main: r2" id commit:406b39623d65ce57a5a72c75af2cf40d89b624d9
+    row 5760989/muted " main: r1" id commit:5760989d3accab5a5063dad2d67f9e25e912f510
+    row 2f338a0/muted " Merge feat" id commit:2f338a0dde546bd26bc4bea753424ae0c155d5c4
+    row 0b47649/muted " feat: two" id commit:0b476490acfab76989b93e16a8667c0c3262d76c
+    row c44df10/muted " feat: one" id commit:c44df10cc03d0a5573feba1689f7827e0aec02e8
+    row 62b15a0/muted " main: five" id commit:62b15a091d15a0aebafecb18d8f6326514f2007c
+    row 7cdabd7/muted " base: numbers and a" id commit:7cdabd710e87110d076501311f2080d85cd7c50e
+  head Remotes "  1"/muted id sec:remotes folded
+status "main ↑7"
+> run git.show
+show git.changes focus
+read recent 10
+start git -c core.quotepath=false --no-optional-locks status --porcelain=v2 --branch --show-stash -z
+start git -c core.quotepath=false --no-optional-locks diff --numstat -z
+start git -c core.quotepath=false --no-optional-locks diff --cached --numstat -z -M
+start git -c core.quotepath=false --no-optional-locks log --topo-order --max-count=10 -z --format=%H%x00%P%x00%D%x00%an%x00%ae%x00%at%x00%s HEAD --
+start git -c core.quotepath=false --no-optional-locks describe --tags --long HEAD
+start git -c core.quotepath=false --no-optional-locks stash list -z --format=%gd%x00%H%x00%at%x00%gs
+start git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads
+start git -c core.quotepath=false --no-optional-locks remote -v
+start git -c core.quotepath=false --no-optional-locks rev-parse --git-path rebase-merge/head-name --git-path rebase-apply/head-name --git-path MERGE_HEAD --git-path CHERRY_PICK_HEAD --git-path REVERT_HEAD
+read untracked true
+> join /lib
+read recent 10
+start git -c core.quotepath=false --no-optional-locks status --porcelain=v2 --branch --show-stash -z
+start git -c core.quotepath=false --no-optional-locks diff --numstat -z
+start git -c core.quotepath=false --no-optional-locks diff --cached --numstat -z -M
+start git -c core.quotepath=false --no-optional-locks log --topo-order --max-count=10 -z --format=%H%x00%P%x00%D%x00%an%x00%ae%x00%at%x00%s HEAD --
+start git -c core.quotepath=false --no-optional-locks describe --tags --long HEAD
+start git -c core.quotepath=false --no-optional-locks stash list -z --format=%gd%x00%H%x00%at%x00%gs
+start git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads
+start git -c core.quotepath=false --no-optional-locks remote -v
+start git -c core.quotepath=false --no-optional-locks rev-parse --git-path rebase-merge/head-name --git-path rebase-apply/head-name --git-path MERGE_HEAD --git-path CHERRY_PICK_HEAD --git-path REVERT_HEAD
+watch /lib/.git/index
+watch /lib/.git/HEAD
+watch /lib/.git/refs
+read untracked true
+view git.changes "Git 3"
+  row work/note id folder
+> row main/head " → " origin/main/remote "  ↑7"/muted id head
+  row faef10d/muted " main: r3" id commit:faef10db962a7e392a6be49a32cf95b799b68972
+  row v0.2/tag id tag:v0.2
+  head Staged "  1"/muted id sec:staged
+    row "old.txt → new name.txt" id "staged:new name.txt" mark R tone changed
+  head Changes "  1"/muted "  +2"/added " −2"/removed id sec:changed
+    row nums.txt "  +2"/added " −2"/removed id changed:nums.txt mark M tone changed
+  head Untracked "  1"/muted id sec:new
+    row "new file.txt" id "new:new file.txt" mark ? tone added
+  head Stashes "  1"/muted id sec:stashes
+    row stash@{0}/muted " WIP on main: faef10d main: r3" id stash:stash@{0}
+  head Branches "  3"/muted id sec:branches folded
+  head "Recent commits" "  8"/muted id sec:recent
+    row faef10d/muted " main: r3" id commit:faef10db962a7e392a6be49a32cf95b799b68972
+    row 406b396/muted " main: r2" id commit:406b39623d65ce57a5a72c75af2cf40d89b624d9
+    row 5760989/muted " main: r1" id commit:5760989d3accab5a5063dad2d67f9e25e912f510
+    row 2f338a0/muted " Merge feat" id commit:2f338a0dde546bd26bc4bea753424ae0c155d5c4
+    row 0b47649/muted " feat: two" id commit:0b476490acfab76989b93e16a8667c0c3262d76c
+    row c44df10/muted " feat: one" id commit:c44df10cc03d0a5573feba1689f7827e0aec02e8
+    row 62b15a0/muted " main: five" id commit:62b15a091d15a0aebafecb18d8f6326514f2007c
+    row 7cdabd7/muted " base: numbers and a" id commit:7cdabd710e87110d076501311f2080d85cd7c50e
+  head Remotes "  1"/muted id sec:remotes folded
+> open /lib/a.txt
+read recent 10
+start git -c core.quotepath=false --no-optional-locks status --porcelain=v2 --branch --show-stash -z in /lib
+start git -c core.quotepath=false --no-optional-locks diff --numstat -z in /lib
+start git -c core.quotepath=false --no-optional-locks diff --cached --numstat -z -M in /lib
+start git -c core.quotepath=false --no-optional-locks log --topo-order --max-count=10 -z --format=%H%x00%P%x00%D%x00%an%x00%ae%x00%at%x00%s HEAD -- in /lib
+start git -c core.quotepath=false --no-optional-locks describe --tags --long HEAD in /lib
+start git -c core.quotepath=false --no-optional-locks stash list -z --format=%gd%x00%H%x00%at%x00%gs in /lib
+start git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads in /lib
+start git -c core.quotepath=false --no-optional-locks remote -v in /lib
+start git -c core.quotepath=false --no-optional-locks rev-parse --git-path rebase-merge/head-name --git-path rebase-apply/head-name --git-path MERGE_HEAD --git-path CHERRY_PICK_HEAD --git-path REVERT_HEAD in /lib
+read untracked true
+view git.changes "Git 3"
+  row lib/note id folder
+> row main/head " → " origin/main/remote "  ↑7"/muted id head
+  row faef10d/muted " main: r3" id commit:faef10db962a7e392a6be49a32cf95b799b68972
+  row v0.2/tag id tag:v0.2
+  head Staged "  1"/muted id sec:staged
+    row "old.txt → new name.txt" id "staged:new name.txt" mark R tone changed
+  head Changes "  1"/muted "  +2"/added " −2"/removed id sec:changed
+    row nums.txt "  +2"/added " −2"/removed id changed:nums.txt mark M tone changed
+  head Untracked "  1"/muted id sec:new
+    row "new file.txt" id "new:new file.txt" mark ? tone added
+  head Stashes "  1"/muted id sec:stashes
+    row stash@{0}/muted " WIP on main: faef10d main: r3" id stash:stash@{0}
+  head Branches "  3"/muted id sec:branches folded
+  head "Recent commits" "  8"/muted id sec:recent
+    row faef10d/muted " main: r3" id commit:faef10db962a7e392a6be49a32cf95b799b68972
+    row 406b396/muted " main: r2" id commit:406b39623d65ce57a5a72c75af2cf40d89b624d9
+    row 5760989/muted " main: r1" id commit:5760989d3accab5a5063dad2d67f9e25e912f510
+    row 2f338a0/muted " Merge feat" id commit:2f338a0dde546bd26bc4bea753424ae0c155d5c4
+    row 0b47649/muted " feat: two" id commit:0b476490acfab76989b93e16a8667c0c3262d76c
+    row c44df10/muted " feat: one" id commit:c44df10cc03d0a5573feba1689f7827e0aec02e8
+    row 62b15a0/muted " main: five" id commit:62b15a091d15a0aebafecb18d8f6326514f2007c
+    row 7cdabd7/muted " base: numbers and a" id commit:7cdabd710e87110d076501311f2080d85cd7c50e
+  head Remotes "  1"/muted id sec:remotes folded
+> run git.commit
+ask lines "Commit message"
+> open nums.txt
+read recent 10
+start git -c core.quotepath=false --no-optional-locks status --porcelain=v2 --branch --show-stash -z
+start git -c core.quotepath=false --no-optional-locks diff --numstat -z
+start git -c core.quotepath=false --no-optional-locks diff --cached --numstat -z -M
+start git -c core.quotepath=false --no-optional-locks log --topo-order --max-count=10 -z --format=%H%x00%P%x00%D%x00%an%x00%ae%x00%at%x00%s HEAD --
+start git -c core.quotepath=false --no-optional-locks describe --tags --long HEAD
+start git -c core.quotepath=false --no-optional-locks stash list -z --format=%gd%x00%H%x00%at%x00%gs
+start git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads
+start git -c core.quotepath=false --no-optional-locks remote -v
+start git -c core.quotepath=false --no-optional-locks rev-parse --git-path rebase-merge/head-name --git-path rebase-apply/head-name --git-path MERGE_HEAD --git-path CHERRY_PICK_HEAD --git-path REVERT_HEAD
+read untracked true
+view git.changes "Git 3"
+  row work/note id folder
+> row main/head " → " origin/main/remote "  ↑7"/muted id head
+  row faef10d/muted " main: r3" id commit:faef10db962a7e392a6be49a32cf95b799b68972
+  row v0.2/tag id tag:v0.2
+  head Staged "  1"/muted id sec:staged
+    row "old.txt → new name.txt" id "staged:new name.txt" mark R tone changed
+  head Changes "  1"/muted "  +2"/added " −2"/removed id sec:changed
+    row nums.txt "  +2"/added " −2"/removed id changed:nums.txt mark M tone changed
+  head Untracked "  1"/muted id sec:new
+    row "new file.txt" id "new:new file.txt" mark ? tone added
+  head Stashes "  1"/muted id sec:stashes
+    row stash@{0}/muted " WIP on main: faef10d main: r3" id stash:stash@{0}
+  head Branches "  3"/muted id sec:branches folded
+  head "Recent commits" "  8"/muted id sec:recent
+    row faef10d/muted " main: r3" id commit:faef10db962a7e392a6be49a32cf95b799b68972
+    row 406b396/muted " main: r2" id commit:406b39623d65ce57a5a72c75af2cf40d89b624d9
+    row 5760989/muted " main: r1" id commit:5760989d3accab5a5063dad2d67f9e25e912f510
+    row 2f338a0/muted " Merge feat" id commit:2f338a0dde546bd26bc4bea753424ae0c155d5c4
+    row 0b47649/muted " feat: two" id commit:0b476490acfab76989b93e16a8667c0c3262d76c
+    row c44df10/muted " feat: one" id commit:c44df10cc03d0a5573feba1689f7827e0aec02e8
+    row 62b15a0/muted " main: five" id commit:62b15a091d15a0aebafecb18d8f6326514f2007c
+    row 7cdabd7/muted " base: numbers and a" id commit:7cdabd710e87110d076501311f2080d85cd7c50e
+  head Remotes "  1"/muted id sec:remotes folded
+> write
+start git -c core.quotepath=false commit -F - in /lib
+ input
+| for the lib
+say committed
+read recent 10
+start git -c core.quotepath=false --no-optional-locks status --porcelain=v2 --branch --show-stash -z
+start git -c core.quotepath=false --no-optional-locks diff --numstat -z
+start git -c core.quotepath=false --no-optional-locks diff --cached --numstat -z -M
+start git -c core.quotepath=false --no-optional-locks log --topo-order --max-count=10 -z --format=%H%x00%P%x00%D%x00%an%x00%ae%x00%at%x00%s HEAD --
+start git -c core.quotepath=false --no-optional-locks describe --tags --long HEAD
+start git -c core.quotepath=false --no-optional-locks stash list -z --format=%gd%x00%H%x00%at%x00%gs
+start git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads
+start git -c core.quotepath=false --no-optional-locks remote -v
+start git -c core.quotepath=false --no-optional-locks rev-parse --git-path rebase-merge/head-name --git-path rebase-apply/head-name --git-path MERGE_HEAD --git-path CHERRY_PICK_HEAD --git-path REVERT_HEAD
+read untracked true
+> run git.folder
+pick "Show the Repository Of"
+  follow "Follow the Folder You're Working In"
+  in:/work work /work
+  in:/lib lib /lib
+> answer in:/lib
+read recent 10
+start git -c core.quotepath=false --no-optional-locks status --porcelain=v2 --branch --show-stash -z in /lib
+start git -c core.quotepath=false --no-optional-locks diff --numstat -z in /lib
+start git -c core.quotepath=false --no-optional-locks diff --cached --numstat -z -M in /lib
+start git -c core.quotepath=false --no-optional-locks log --topo-order --max-count=10 -z --format=%H%x00%P%x00%D%x00%an%x00%ae%x00%at%x00%s HEAD -- in /lib
+start git -c core.quotepath=false --no-optional-locks describe --tags --long HEAD in /lib
+start git -c core.quotepath=false --no-optional-locks stash list -z --format=%gd%x00%H%x00%at%x00%gs in /lib
+start git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads in /lib
+start git -c core.quotepath=false --no-optional-locks remote -v in /lib
+start git -c core.quotepath=false --no-optional-locks rev-parse --git-path rebase-merge/head-name --git-path rebase-apply/head-name --git-path MERGE_HEAD --git-path CHERRY_PICK_HEAD --git-path REVERT_HEAD in /lib
+read untracked true
+view git.changes "Git 3"
+  row lib/note "  stays on this folder"/muted id folder
+> row main/head " → " origin/main/remote "  ↑7"/muted id head
+  row faef10d/muted " main: r3" id commit:faef10db962a7e392a6be49a32cf95b799b68972
+  row v0.2/tag id tag:v0.2
+  head Staged "  1"/muted id sec:staged
+    row "old.txt → new name.txt" id "staged:new name.txt" mark R tone changed
+  head Changes "  1"/muted "  +2"/added " −2"/removed id sec:changed
+    row nums.txt "  +2"/added " −2"/removed id changed:nums.txt mark M tone changed
+  head Untracked "  1"/muted id sec:new
+    row "new file.txt" id "new:new file.txt" mark ? tone added
+  head Stashes "  1"/muted id sec:stashes
+    row stash@{0}/muted " WIP on main: faef10d main: r3" id stash:stash@{0}
+  head Branches "  3"/muted id sec:branches folded
+  head "Recent commits" "  8"/muted id sec:recent
+    row faef10d/muted " main: r3" id commit:faef10db962a7e392a6be49a32cf95b799b68972
+    row 406b396/muted " main: r2" id commit:406b39623d65ce57a5a72c75af2cf40d89b624d9
+    row 5760989/muted " main: r1" id commit:5760989d3accab5a5063dad2d67f9e25e912f510
+    row 2f338a0/muted " Merge feat" id commit:2f338a0dde546bd26bc4bea753424ae0c155d5c4
+    row 0b47649/muted " feat: two" id commit:0b476490acfab76989b93e16a8667c0c3262d76c
+    row c44df10/muted " feat: one" id commit:c44df10cc03d0a5573feba1689f7827e0aec02e8
+    row 62b15a0/muted " main: five" id commit:62b15a091d15a0aebafecb18d8f6326514f2007c
+    row 7cdabd7/muted " base: numbers and a" id commit:7cdabd710e87110d076501311f2080d85cd7c50e
+  head Remotes "  1"/muted id sec:remotes folded
+> open a.txt
+> leave /lib
+read recent 10
+start git -c core.quotepath=false --no-optional-locks status --porcelain=v2 --branch --show-stash -z
+start git -c core.quotepath=false --no-optional-locks diff --numstat -z
+start git -c core.quotepath=false --no-optional-locks diff --cached --numstat -z -M
+start git -c core.quotepath=false --no-optional-locks log --topo-order --max-count=10 -z --format=%H%x00%P%x00%D%x00%an%x00%ae%x00%at%x00%s HEAD --
+start git -c core.quotepath=false --no-optional-locks describe --tags --long HEAD
+start git -c core.quotepath=false --no-optional-locks stash list -z --format=%gd%x00%H%x00%at%x00%gs
+start git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads
+start git -c core.quotepath=false --no-optional-locks remote -v
+start git -c core.quotepath=false --no-optional-locks rev-parse --git-path rebase-merge/head-name --git-path rebase-apply/head-name --git-path MERGE_HEAD --git-path CHERRY_PICK_HEAD --git-path REVERT_HEAD
+read untracked true
+read recent 10
+start git -c core.quotepath=false --no-optional-locks status --porcelain=v2 --branch --show-stash -z
+start git -c core.quotepath=false --no-optional-locks diff --numstat -z
+start git -c core.quotepath=false --no-optional-locks diff --cached --numstat -z -M
+start git -c core.quotepath=false --no-optional-locks log --topo-order --max-count=10 -z --format=%H%x00%P%x00%D%x00%an%x00%ae%x00%at%x00%s HEAD --
+start git -c core.quotepath=false --no-optional-locks describe --tags --long HEAD
+start git -c core.quotepath=false --no-optional-locks stash list -z --format=%gd%x00%H%x00%at%x00%gs
+start git -c core.quotepath=false --no-optional-locks for-each-ref --format=%(refname)%00%(objectname)%00%(HEAD)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(subject) refs/heads
+start git -c core.quotepath=false --no-optional-locks remote -v
+start git -c core.quotepath=false --no-optional-locks rev-parse --git-path rebase-merge/head-name --git-path rebase-apply/head-name --git-path MERGE_HEAD --git-path CHERRY_PICK_HEAD --git-path REVERT_HEAD
+read untracked true
+view git.changes "Git 3"
+> row main/head " → " origin/main/remote "  ↑7"/muted id head
+  row faef10d/muted " main: r3" id commit:faef10db962a7e392a6be49a32cf95b799b68972
+  row v0.2/tag id tag:v0.2
+  head Staged "  1"/muted id sec:staged
+    row "old.txt → new name.txt" id "staged:new name.txt" mark R tone changed
+  head Changes "  1"/muted "  +2"/added " −2"/removed id sec:changed
+    row nums.txt "  +2"/added " −2"/removed id changed:nums.txt mark M tone changed
+  head Untracked "  1"/muted id sec:new
+    row "new file.txt" id "new:new file.txt" mark ? tone added
+  head Stashes "  1"/muted id sec:stashes
+    row stash@{0}/muted " WIP on main: faef10d main: r3" id stash:stash@{0}
+  head Branches "  3"/muted id sec:branches folded
+  head "Recent commits" "  8"/muted id sec:recent
+    row faef10d/muted " main: r3" id commit:faef10db962a7e392a6be49a32cf95b799b68972
+    row 406b396/muted " main: r2" id commit:406b39623d65ce57a5a72c75af2cf40d89b624d9
+    row 5760989/muted " main: r1" id commit:5760989d3accab5a5063dad2d67f9e25e912f510
+    row 2f338a0/muted " Merge feat" id commit:2f338a0dde546bd26bc4bea753424ae0c155d5c4
+    row 0b47649/muted " feat: two" id commit:0b476490acfab76989b93e16a8667c0c3262d76c
+    row c44df10/muted " feat: one" id commit:c44df10cc03d0a5573feba1689f7827e0aec02e8
+    row 62b15a0/muted " main: five" id commit:62b15a091d15a0aebafecb18d8f6326514f2007c
+    row 7cdabd7/muted " base: numbers and a" id commit:7cdabd710e87110d076501311f2080d85cd7c50e
+  head Remotes "  1"/muted id sec:remotes folded

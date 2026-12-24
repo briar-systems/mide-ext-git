@@ -80,7 +80,7 @@ for steps in "$root"/test/steps/*.steps; do
         # a test that failed says what it did, and one that ran wrote it
         [ -f "$root/test/$name.out" ] && cat "$root/test/$name.out" >> "$work/said"
         # the command lines started with no fixture
-        missing=$(awk '/^start / { last = substr($0, 7) } /^ no program in the script is these words/ { print last }' "$work/said" | sed 's/ env "\{0,1\}[A-Z_]*=.*$//' | sort -u)
+        missing=$(awk '/^start / { last = substr($0, 7) } /^ no program in the script is these words/ { print last }' "$work/said" | sed 's/ in \/[^ ]\{1,\}//; s/ env "\{0,1\}[A-Z_]*=.*$//' | sort -u)
         [ -n "$missing" ] || break
         printf '%s\n' "$missing" | while IFS= read -r words; do
             # a look is run in a copy of the repository, and a command that changes

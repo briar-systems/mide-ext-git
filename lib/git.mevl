@@ -2,6 +2,11 @@
 #
 # every git command is run apart from the editor and its answer taken when it ends, so
 # nothing here waits.
+#
+# a project may have several folders. the panel and the graph show the repository of one,
+# and a command and all that comes of it, the questions it asks and the commands their
+# answers run, stay in the folder it began in, whatever is shown by then. a folder is given
+# by its path, "" for the project's first.
 
 use lib.actions
 use mide.editor
@@ -10,6 +15,111 @@ use std.text
 
 # what is told once an act has run, so every view reads git again
 var listeners: []fun() = []
+
+var shown:  str  = ""     # the folder whose repository is shown
+var held:   bool = false  # it was chosen, and stays as another folder is worked in
+var inside: any  = nil    # the folder of the command running, nil between them
+
+# the folder git runs in now
+fun here() str do
+    if inside == nil do ret shown end
+    ret inside
+end
+
+# do something in a folder
+fun within(where: str, what: fun()) do
+    var was: any = inside
+    inside = where
+    var e: err = try do what() end
+    inside = was
+    if e != nil do fail e end
+end
+
+# a path git gave, as the editor takes it
+fun path(p: str) str do
+    if here() == "" or text.starts(p, "/") or p[2..2] == ":" do ret p end
+    ret "{here()}/{p}"
+end
+
+# a folder as it is given here, from its path
+fun place(folder: str) str do
+    if folder == editor.folder() do ret "" end
+    ret folder
+end
+
+# show another folder's repository
+fun show(where: str) do
+    if where == shown do ret end
+    shown = where
+    changed()
+end
+
+# whether there is more than one folder to tell apart
+fun several() bool do
+    ret editor.folders().len > 1
+end
+
+fun last(p: str, n: num) str do
+    var parts: []str = text.split(text.replace(p, "\\", "/"), "/")
+    var said:  str   = parts[parts.len]
+    if n > 1 and parts.len > 1 do said = "{parts[parts.len - 1]}/{said}" end
+    ret said
+end
+
+# what a folder is called: its own name, with the one above it when another has the same
+fun name_of(where: str) str do
+    var full: str = where
+    if full == "" do full = editor.folder() end
+    var alike: num = 0
+    for f in editor.folders() do
+        if last(f, 1) == last(full, 1) do alike = alike + 1 end
+    end
+    if alike > 1 do ret last(full, 2) end
+    ret last(full, 1)
+end
+
+# choose whose repository is shown, or have it follow the folder being worked in
+fun choose() do
+    if not several() do
+        editor.say("the project has one folder. Project: Add Folder adds another")
+        ret
+    end
+    var items: []editor.item = [editor.item{ id: "follow", label: "Follow the Folder You're Working In" }]
+    for f in editor.folders() do items.push(editor.item{ id: "in:{f}", label: name_of(place(f)), detail: f }) end
+    editor.pick("Show the Repository Of", items, fun(id: str) do
+        held = id != "follow"
+        var to: str = place(editor.working())
+        if held do to = place(id[4..]) end
+        # what says that it is held is drawn again though the folder stays
+        if to == shown do changed() end
+        or do show(to) end
+    end)
+end
+
+# keep up with the folders there are and the one worked in
+fun follow() do
+    var there: bool = false
+    for f in editor.folders() do
+        if place(f) == shown do there = true end
+    end
+    if not there do held = false end
+    if not held do show(place(editor.working())) end
+end
+
+fun ask(title: str, start: str, then: fun(str), lines: bool = false) do
+    var where: str = here()
+    editor.ask(title, start, fun(said: str) do within(where, fun() do then(said) end) end, lines)
+end
+
+fun pick(title: str, items: []editor.item, then: fun(str)) do
+    var where: str = here()
+    editor.pick(title, items, fun(id: str) do within(where, fun() do then(id) end) end)
+end
+
+fun confirm(question: str, then: fun()) do
+    var where: str = here()
+    editor.confirm(question, fun() do within(where, then) end)
+end
 
 # be told when an act has changed something
 fun on_change(then: fun()) do
@@ -24,7 +134,10 @@ end
 fun call(args: []str, then: fun(num, str, str), input: str = "", env: rec = nil) do
     var line: []str = ["git", "-c", "core.quotepath=false"]
     for a in args do line.push(a) end
-    var s: process.spec = process.spec{ run: line, input: input, done: then }
+    var where: str = here()
+    var s: process.spec = process.spec{ run: line, folder: where, input: input, done: fun(code: num, out: str, said: str) do
+        within(where, fun() do then(code, out, said) end)
+    end }
     if env != nil do s.env = env end
     process.run(s)
 end

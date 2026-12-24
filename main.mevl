@@ -10,6 +10,7 @@ use lib.graph
 use lib.pages
 use lib.panel
 use lib.planner
+use mide.editor
 use mide.event
 use mide.menu
 use mide.setting
@@ -33,19 +34,44 @@ menu.add(menu.spec{ at: "pane", command: "git.show", label: "Git" })
 menu.add(menu.spec{ at: "pane", command: "git.graph_open", label: "Git: Graph" })
 
 event.on("save", fun(path: str) do panel.refresh() end)
-event.watch(".git/index", fun(path: str) do panel.refresh() end)
-event.watch(".git/HEAD", fun(path: str) do git.changed() end)
-event.watch(".git/refs", fun(path: str) do git.changed() end)
+
+# each folder's repository is watched from when the folder is there, once
+var watched: rec = {}
+fun watch(where: str) do
+    if watched[where] != nil do ret end
+    watched[where] = true
+    var under: str = ""
+    if where != "" do under = "{where}/" end
+    event.watch("{under}.git/index", fun(path: str) do if where == git.shown do panel.refresh() end end)
+    event.watch("{under}.git/HEAD", fun(path: str) do if where == git.shown do git.changed() end end)
+    event.watch("{under}.git/refs", fun(path: str) do if where == git.shown do git.changed() end end)
+end
+watch("")
+
+fun watch_all() do
+    for f in editor.folders() do watch(git.place(f)) end
+end
+
+event.on("folders", fun(path: str) do
+    watch_all()
+    git.follow()
+    # the row that names the folder comes with the second and goes with it
+    panel.refresh()
+end)
+event.on("working", fun(path: str) do git.follow() end)
 
 # what changes in the folder from outside is seen by looking, while there is someone to see it
 var looking: num = 0
 event.on("settings", fun(path: str) do
     event.stop(looking)
     looking = 0
+    watch_all()
+    git.follow()
     var poll: num = setting.get("poll")
     if poll > 0 do
         looking = event.every(poll, fun() do
             if view.shown(panel.PANEL) do panel.refresh() end
+            graph.keep_up()
         end)
     end
     panel.refresh()

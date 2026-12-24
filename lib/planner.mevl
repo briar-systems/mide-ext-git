@@ -13,6 +13,7 @@ use std.text
 
 var PLAN: str = "git.rebase"
 
+var plan_in: str = ""  # the folder it is planned in
 var base:  str           = ""
 var steps: []rebase.step = []
 
@@ -90,7 +91,7 @@ fun reword() do
     var s:     rebase.step = steps[i]
     var start: str         = s.message
     if s.reword != "" do start = s.reword end
-    editor.ask("Reword {s.oid[..7]}", start, fun(message: str) do
+    git.ask("Reword {s.oid[..7]}", start, fun(message: str) do
         s.action = "reword"
         s.reword = message
         show()
@@ -112,7 +113,7 @@ fun apply() do
         editor.warn(p.problem)
         ret
     end
-    editor.confirm("rebase {steps.len} commits as planned?", fun() do
+    git.confirm("rebase {steps.len} commits as planned?", fun() do
         git.act(actions.command{ args: p.args, env: p.env }, "rebased", fun(code: num) do
             if code == 0 do cancel() end
         end)
@@ -142,6 +143,7 @@ fun open(from: str) do
                 editor.warn("HEAD is {from[..7]}: there is nothing after it to plan")
                 ret
             end
+            plan_in = git.here()
             base  = from
             steps = got
             view.show(PLAN)
@@ -161,6 +163,10 @@ fun add() do
     })
 end
 
+fun on_plan(what: fun()) fun() do
+    ret fun() do git.within(plan_in, what) end
+end
+
 fun setup() do
     add()
     var keys: []command.spec = [
@@ -174,5 +180,8 @@ fun setup() do
         command.spec{ name: "git.plan_apply", title: "Git: Apply the Rebase", keys: "a", at: PLAN, hint: "apply", run: apply },
         command.spec{ name: "git.plan_cancel", title: "Git: Forget the Rebase", keys: "q", at: PLAN, hint: "cancel", run: cancel }
     ]
-    for k in keys do command.add(k) end
+    for k in keys do
+        k.run = on_plan(k.run)
+        command.add(k)
+    end
 end

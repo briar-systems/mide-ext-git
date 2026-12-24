@@ -21,6 +21,7 @@ var PANEL: str = "git.changes"
 var branch:  str  = ""     # the branch, or what stands in for one
 var busy:    bool = false  # the folder is being read, and another read is not started over it
 var again:   bool = false  # something changed while it was read
+var seen:    str  = ""     # the folder what is on the panel was read in
 var stopped: str  = ""     # what is stopped on a conflict: "rebase", "merge", "cherry-pick",
 # "revert", or ""
 
@@ -92,7 +93,7 @@ fun rows_of(got: rec) []view.row do
     branch = s.branch
     if s.detached do branch = "HEAD" end
 
-    var rows: []view.row  = []
+    var rows: []view.row  = whose()
     var top:  []view.part = []
     if s.detached do top.push(part("detached", "head")) end
     or do top.push(part(s.branch, "head")) end
@@ -184,12 +185,24 @@ end
 fun stops(out: str) str do
     var paths: []str = text.split(text.trim(out), "\n")
     for i, p in paths do
-        if i <= STOPS.len and file.size(p) != nil do ret STOP_NAMES[i] end
+        if i <= STOPS.len and file.size(git.path(p)) != nil do ret STOP_NAMES[i] end
     end
     ret ""
 end
 
+# the row that says whose repository this is, when there is more than one folder
+fun whose() []view.row do
+    if not git.several() do ret [] end
+    var parts: []view.part = [part(git.name_of(git.here()), "note")]
+    if git.held do parts.push(part("  stays on this folder", "muted")) end
+    ret [view.row{ id: "folder", parts: parts }]
+end
+
 fun refresh() do
+    git.within(git.shown, read)
+end
+
+fun read() do
     if busy do
         again = true
         ret
@@ -213,12 +226,18 @@ fun refresh() do
         stops: paths
     }, fun(got: rec) do
         busy = false
-        if got.status == nil do
-            view.rows(PANEL, [])
+        # another folder is shown by now, and is read below
+        if git.here() != git.shown do again = true end
+        or got.status == nil do
+            seen = git.here()
+            var rows: []view.row = whose()
+            if rows.len > 0 do rows.push(view.row{ text: "in no git repository", tone: "muted" }) end
+            view.rows(PANEL, rows)
             view.title(PANEL, "Git")
             editor.status("")
         end
         or do
+            seen = git.here()
             if got.stops != nil do stopped = stops(got.stops) end
             or do stopped = "" end
             rows_of(got)
@@ -260,15 +279,15 @@ end
 fun discard() do
     var r: []str = picked()
     if r[1] == "changed" do
-        editor.confirm("throw the changes to {r[2]} away?", fun() do git.act(actions.command{ args: ["restore", "--", r[2]] }) end)
+        git.confirm("throw the changes to {r[2]} away?", fun() do git.act(actions.command{ args: ["restore", "--", r[2]] }) end)
     end
     or r[1] == "new" do
-        editor.confirm("delete the untracked file {r[2]}?", fun() do git.act(actions.command{ args: ["clean", "-f", "--", r[2]] }) end)
+        git.confirm("delete the untracked file {r[2]}?", fun() do git.act(actions.command{ args: ["clean", "-f", "--", r[2]] }) end)
     end
 end
 
 fun commit() do
-    editor.ask("Commit message", "", fun(message: str) do
+    git.ask("Commit message", "", fun(message: str) do
         git.act(actions.command{ args: ["commit", "-F", "-"], input: message }, "committed")
     end, true)
 end
@@ -279,7 +298,7 @@ fun amend() do
             editor.warn(text.trim(said))
             ret
         end
-        editor.ask("Amend the last commit", text.trim(out), fun(message: str) do
+        git.ask("Amend the last commit", text.trim(out), fun(message: str) do
             git.act(actions.command{ args: ["commit", "--amend", "-F", "-"], input: message }, "amended")
         end, true)
     end)
@@ -291,14 +310,14 @@ fun switch() do
         for b in text.split(out, "\n") do
             if b != "" and b != branch do items.push(editor.item{ id: b, label: b }) end
         end
-        editor.pick("Switch to branch", items, fun(to: str) do
+        git.pick("Switch to branch", items, fun(to: str) do
             git.act(actions.checkout_branch(to), "on {to}")
         end)
     end)
 end
 
 fun create() do
-    editor.ask("New branch", "", fun(name: str) do
+    git.ask("New branch", "", fun(name: str) do
         git.act(actions.command{ args: ["switch", "--create", name], problem: actions.bad_name(name) }, "on {name}")
     end)
 end
@@ -311,7 +330,7 @@ fun go_on(how: str) do
     end
     var what: str = stopped
     if how == "abort" do
-        editor.confirm("give the {what} up?", fun() do git.act(actions.go_on(what, how), "the {what} is given up") end)
+        git.confirm("give the {what} up?", fun() do git.act(actions.go_on(what, how), "the {what} is given up") end)
         ret
     end
     git.act(actions.go_on(what, how))
@@ -320,8 +339,9 @@ end
 # show what a row is: a file's changes, a stash, or a commit or branch in the graph
 fun open(id: str) do
     var r: []str = parts_of(id)
-    if r[1] == "staged" or r[1] == "changed" or r[1] == "clash" do pages.show_file(r[1], r[2]) end
-    or r[1] == "new" do editor.open(r[2]) end
+    if id == "folder" do git.choose() end
+    or r[1] == "staged" or r[1] == "changed" or r[1] == "clash" do pages.show_file(r[1], r[2]) end
+    or r[1] == "new" do editor.open(git.path(r[2])) end
     or r[1] == "stash" do pages.show_stash(r[2]) end
     or r[1] == "commit" do graph.open_at(r[2], "") end
     or r[1] == "branch" do graph.open_at("", r[2]) end
@@ -331,7 +351,11 @@ end
 
 fun file_open() do
     var r: []str = picked()
-    if r[1] == "staged" or r[1] == "changed" or r[1] == "clash" or r[1] == "new" do editor.open(r[2]) end
+    if r[1] == "staged" or r[1] == "changed" or r[1] == "clash" or r[1] == "new" do editor.open(git.path(r[2])) end
+end
+
+fun on_seen(what: fun()) fun() do
+    ret fun() do git.within(seen, what) end
 end
 
 fun setup() do
@@ -340,7 +364,7 @@ fun setup() do
         title: "Git",
         side: "left",
         empty: "nothing to show: the folder is in no git repository",
-        pick: open
+        pick: fun(id: str) do git.within(seen, fun() do open(id) end) end
     })
     var keys: []command.spec = [
         command.spec{ name: "git.show", title: "Git: Show the Panel", keys: "ctrl+shift+g", run: fun() do
@@ -366,14 +390,19 @@ fun setup() do
         command.spec{ name: "git.skip", title: "Git: Skip the Commit It Stopped On", keys: "shift+s", at: PANEL, hint: "skip", run: fun() do go_on("skip") end },
         command.spec{ name: "git.abort", title: "Git: Give Up What Is Stopped", keys: "shift+x", at: PANEL, hint: "abort", run: fun() do go_on("abort") end }
     ]
-    for k in keys do command.add(k) end
+    keys.push(command.spec{ name: "git.folder", title: "Git: Choose the Folder to Show", keys: "w", at: PANEL, run: git.choose })
+    # a key acts on what is on the panel
+    for k in keys do
+        k.run = on_seen(k.run)
+        command.add(k)
+    end
 
     # what the keys do, for the mouse too: a right click in the panel lists them, and only there
     var rows: [][]str = [
         ["git.stage", "Stage"], ["git.unstage", "Unstage"], ["git.discard", "Throw the File's Changes Away"],
         ["git.file", "Open the File"], ["git.stage_all", "Stage Everything"], ["git.unstage_all", "Unstage Everything"],
         ["git.commit", "Commit What Is Staged"], ["git.amend", "Amend the Last Commit"], ["git.switch", "Switch Branch"],
-        ["git.branch", "New Branch"], ["git.pull", "Pull"], ["git.push", "Push"], ["git.fetch", "Fetch"]
+        ["git.branch", "New Branch"], ["git.pull", "Pull"], ["git.push", "Push"], ["git.fetch", "Fetch"], ["git.folder", "Choose the Folder to Show"]
     ]
     for r in rows do menu.add(menu.spec{ at: "pane", command: r[1], label: r[2] }) end
     git.on_change(refresh)
