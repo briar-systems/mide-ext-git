@@ -127,18 +127,25 @@ end
 fun resized(w: num) do
     room = w
     if refit() do view.columns(GRAPH, columns()) end
+    keep_up()
+end
+
+# name the folder over the commits, or no more, as there come to be several or one
+fun rename() do
+    if loaded do view.columns(GRAPH, columns()) end
 end
 
 fun title() str do
-    var said: str = "Git: Graph"
-    if git.several() do said = "Git: Graph of {git.name_of(seen)}" end
-    if scope != "head" do ret said end
-    if git.several() do ret "{said}, HEAD" end
-    ret "{said} of HEAD"
+    if scope == "head" do ret "Git: Graph of HEAD" end
+    ret "Git: Graph"
 end
 
+# with several folders the one whose commits these are is named over them, as a tab of a
+# narrow pane has no room for it
 fun columns() []view.column do
-    var out: []view.column = [view.column{ name: "Graph", width: fits.lanes }, view.column{ name: "Message" }]
+    var message: str = "Message"
+    if git.several() do message = "{git.name_of(seen)}: Message" end
+    var out: []view.column = [view.column{ name: "Graph", width: fits.lanes }, view.column{ name: message }]
     if fits.author do out.push(view.column{ name: "Author", width: fit.AUTHOR }) end
     if fits.date do out.push(view.column{ name: "Date", width: fit.DATE }) end
     if fits.hash do out.push(view.column{ name: "Commit", width: fit.HASH }) end
@@ -173,9 +180,10 @@ fun load() do
     git.within(git.shown, load_here)
 end
 
-# read it when another folder came to be shown while the graph was out of sight
+# read it when it is in sight and was not read, as where a layout opened it, or when another
+# folder came to be shown while it was out of sight
 fun keep_up() do
-    if loaded and seen != git.shown and view.shown(GRAPH) do load() end
+    if not busy and view.shown(GRAPH) and (not loaded or seen != git.shown) do load() end
 end
 
 fun load_here() do
@@ -751,6 +759,6 @@ fun setup() do
     ]
     for o in offers do menu.add(menu.spec{ at: "pane", command: o[1], label: o[2] }) end
     git.on_change(fun() do
-        if loaded and view.shown(GRAPH) do load() end
+        if view.shown(GRAPH) do load() end
     end)
 end

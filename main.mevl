@@ -55,8 +55,9 @@ end
 event.on("folders", fun(path: str) do
     watch_all()
     git.follow()
-    # the row that names the folder comes with the second and goes with it
+    # what names the folder comes with the second and goes with it
     panel.refresh()
+    graph.rename()
 end)
 event.on("working", fun(path: str) do git.follow() end)
 
