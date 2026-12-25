@@ -176,9 +176,7 @@ fun rows_of(got: rec) []view.row do
     var title: str = "Git"
     if n > 0 do title = "Git {n}" end
     view.title(PANEL, title)
-    var line: str = branch
-    if away != "" do line = "{branch} {away}" end
-    editor.status(line)
+    if worked_in(git.here()) do editor.status(standing(s)) end
     ret rows
 end
 
@@ -195,13 +193,45 @@ end
 # more than one folder
 fun whose() []view.row do
     if not git.several() do ret [] end
-    var parts: []view.part = [part(git.name_of(git.here()), "note")]
-    if git.held do parts.push(part("  pinned", "muted")) end
+    var parts: []view.part = []
+    # before the name, which is cut short in a narrow panel
+    if git.held do parts.push(part("pinned ", "muted")) end
+    parts.push(part(git.name_of(git.here()), "note"))
     ret [view.row{ id: "folder", parts: parts, menu: true }]
 end
 
 fun refresh() do
     git.within(git.shown, read)
+    tell()
+end
+
+# whether a folder is the one being worked in
+fun worked_in(where: str) bool do
+    ret git.place(editor.working()) == where
+end
+
+# the status bar's word of where a folder stands: its branch, and how far that is from what
+# it follows
+fun standing(s: status.state) str do
+    var line: str = s.branch
+    if s.detached do line = "HEAD" end
+    var away: str = far(s.ahead, s.behind)
+    if away != "" do ret "{line} {away}" end
+    ret line
+end
+
+# keep the status bar on the folder worked in while the panel is pinned to another. it is
+# said with what is on the panel when they are the same
+fun tell() do
+    var where: str = git.place(editor.working())
+    if where == git.shown do ret end
+    git.within(where, fun() do
+        git.look(["status", "--porcelain=v2", "--branch", "--untracked-files=no", "-z"], fun(code: num, out: str, said: str) do
+            if where == git.shown or not worked_in(where) do ret end
+            if code == 0 do editor.status(standing(status.parse(out))) end
+            or do editor.status("") end
+        end)
+    end)
 end
 
 fun read() do
@@ -236,7 +266,7 @@ fun read() do
             if rows.len > 0 do rows.push(view.row{ text: "in no git repository", tone: "muted" }) end
             view.rows(PANEL, rows)
             view.title(PANEL, "Git")
-            editor.status("")
+            if worked_in(git.here()) do editor.status("") end
         end
         or do
             seen = git.here()
@@ -392,7 +422,7 @@ fun setup() do
         command.spec{ name: "git.skip", title: "Git: Skip the Commit It Stopped On", keys: "shift+s", at: PANEL, hint: "skip", run: fun() do go_on("skip") end },
         command.spec{ name: "git.abort", title: "Git: Give Up What Is Stopped", keys: "shift+x", at: PANEL, hint: "abort", run: fun() do go_on("abort") end }
     ]
-    keys.push(command.spec{ name: "git.folder", title: "Git: Choose the Folder to Show", keys: "w", at: PANEL, run: chooser.open })
+    keys.push(command.spec{ name: "git.folder", title: "Git: Choose the Folder to Show", keys: "w", at: PANEL, hint: "folder", run: chooser.open })
     # a key acts on what is on the panel
     for k in keys do
         k.run = on_seen(k.run)

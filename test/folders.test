@@ -40,6 +40,10 @@ program git -c core.quotepath=false --no-optional-locks status --porcelain=v2 --
 out "# branch.oid faef10db962a7e392a6be49a32cf95b799b68972\0# branch.head main\0# branch.upstream origin/main\0# branch.ab +7 -0\0# stash 1\02 R. N... 100644 100644 100644 13e7564ea0c889e81bcba6f8e496b2a74cdb32fa 13e7564ea0c889e81bcba6f8e496b2a74cdb32fa R100 new name.txt\0old.txt\01 .M N... 100644 100644 100644 a86ab4f32d64b7df4b046c93b407da0a136874e7 a86ab4f32d64b7df4b046c93b407da0a136874e7 nums.txt\0? new file.txt\0"
 code 0
 
+program git -c core.quotepath=false --no-optional-locks status --porcelain=v2 --branch --untracked-files=no -z
+out "# branch.oid faef10db962a7e392a6be49a32cf95b799b68972\0# branch.head main\0# branch.upstream origin/main\0# branch.ab +7 -0\02 R. N... 100644 100644 100644 13e7564ea0c889e81bcba6f8e496b2a74cdb32fa 13e7564ea0c889e81bcba6f8e496b2a74cdb32fa R100 new name.txt\0old.txt\01 .M N... 100644 100644 100644 a86ab4f32d64b7df4b046c93b407da0a136874e7 a86ab4f32d64b7df4b046c93b407da0a136874e7 nums.txt\0"
+code 0
+
 # a project of two folders: the panel follows the one worked in, and a commit begun in one is
 # made there though another is worked in by the time its message is written
 run git.show

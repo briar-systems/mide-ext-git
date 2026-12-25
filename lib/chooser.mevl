@@ -14,8 +14,9 @@ fun about(out: str) str do
     var said: str = s.branch
     if s.detached do said = "detached" end
     var n: num = status.files(s)
-    if n == 1 do ret "{said}, 1 change" end
-    if n > 1 do ret "{said}, {n} changes" end
+    # the count first, as a long branch is cut short
+    if n == 1 do ret "1 change on {said}" end
+    if n > 1 do ret "{n} changes on {said}" end
     ret said
 end
 
@@ -27,14 +28,17 @@ fun item(id: str, label: str, detail: str, current: bool) editor.item do
 end
 
 fun offer(folders: []str, said: rec) do
+    var at:    str           = "follow"
     var items: []editor.item = [item("follow", "Follow the Folder You're Working In", git.name_of(git.place(editor.working())), not git.held)]
     for f in folders do
-        items.push(item("in:{f}", git.name_of(git.place(f)), about(said[f]), git.held and git.place(f) == git.shown))
+        var current: bool = git.held and git.place(f) == git.shown
+        if current do at = "in:{f}" end
+        items.push(item("in:{f}", git.name_of(git.place(f)), about(said[f]), current))
     end
     editor.pick("Show the Repository Of", items, fun(id: str) do
         if id == "follow" do git.release() end
         or do git.hold(git.place(id[4..])) end
-    end)
+    end, at)
 end
 
 # choose whose repository is shown, or have it follow the folder being worked in

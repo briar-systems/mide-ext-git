@@ -145,7 +145,8 @@ end
 # narrow pane has no room for it
 fun columns() []view.column do
     var message: str = "Message"
-    if git.several() do message = "{git.name_of(seen)}: Message" end
+    if git.several() and git.held do message = "{git.name_of(seen)} (pinned): Message" end
+    or git.several() do message = "{git.name_of(seen)}: Message" end
     var out: []view.column = [view.column{ name: "Graph", width: fits.lanes }, view.column{ name: message }]
     if fits.author do out.push(view.column{ name: "Author", width: fit.AUTHOR }) end
     if fits.date do out.push(view.column{ name: "Date", width: fit.DATE }) end
@@ -731,6 +732,7 @@ fun setup() do
         command.spec{ name: "git.graph_revert", title: "Git: Revert", keys: "v", at: GRAPH, hint: "revert", run: revert },
         command.spec{ name: "git.graph_reset", title: "Git: Reset Here", keys: "x", at: GRAPH, hint: "reset", run: reset },
         command.spec{ name: "git.graph_tag", title: "Git: Tag", keys: "t", at: GRAPH, hint: "tag", run: tag },
+        command.spec{ name: "git.graph_folder", title: "Git: Choose the Folder of the Graph", keys: "w", at: GRAPH, hint: "folder", run: chooser.open },
         command.spec{ name: "git.graph_copy", title: "Git: Copy the Hash", keys: "y", at: GRAPH, hint: "copy", run: copy },
         command.spec{ name: "git.graph_rebase", title: "Git: Rebase Interactively From Here", keys: "i", at: GRAPH, hint: "rebase from", run: rebase_from },
         command.spec{ name: "git.graph_merge", title: "Git: Merge Into HEAD", keys: "m", at: GRAPH, hint: "merge", run: merge },
@@ -742,7 +744,6 @@ fun setup() do
         command.spec{ name: "git.graph_next", title: "Git: Next Match", keys: "n", at: GRAPH, hint: "next", run: fun() do next(1) end },
         command.spec{ name: "git.graph_previous", title: "Git: Previous Match", keys: "shift+n", at: GRAPH, hint: "previous", run: fun() do next(-1) end },
         command.spec{ name: "git.graph_scope", title: "Git: Graph of Every Branch or of HEAD", keys: "a", at: GRAPH, hint: "all/HEAD", run: toggle },
-        command.spec{ name: "git.graph_folder", title: "Git: Choose the Folder of the Graph", keys: "w", at: GRAPH, run: chooser.open },
         command.spec{ name: "git.graph_refresh", title: "Git: Read the Graph Again", keys: "shift+r", at: GRAPH, hint: "refresh", run: load }
     ]
     # a key acts on the commits that are shown
