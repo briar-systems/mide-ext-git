@@ -43,7 +43,10 @@ fun watch(where: str) do
     var under: str = ""
     if where != "" do under = "{where}/" end
     event.watch("{under}.git/index", fun(path: str) do if where == git.shown do panel.refresh() end end)
-    event.watch("{under}.git/HEAD", fun(path: str) do if where == git.shown do git.changed() end end)
+    event.watch("{under}.git/HEAD", fun(path: str) do
+        if where == git.shown do git.changed() end
+        or panel.worked_in(where) do panel.tell() end
+    end)
     event.watch("{under}.git/refs", fun(path: str) do if where == git.shown do git.changed() end end)
 end
 watch("")
@@ -59,7 +62,11 @@ event.on("folders", fun(path: str) do
     panel.refresh()
     graph.rename()
 end)
-event.on("working", fun(path: str) do git.follow() end)
+event.on("working", fun(path: str) do
+    git.follow()
+    # followed, it is said as the folder is read
+    if git.held do panel.tell() end
+end)
 
 # what changes in the folder from outside is seen by looking, while there is someone to see it
 var looking: num = 0

@@ -78,22 +78,23 @@ fun name_of(where: str) str do
     ret last(full, 1)
 end
 
-# choose whose repository is shown, or have it follow the folder being worked in
-fun choose() do
-    if not several() do
-        editor.say("the project has one folder. Project: Add Folder adds another")
-        ret
-    end
-    var items: []editor.item = [editor.item{ id: "follow", label: "Follow the Folder You're Working In" }]
-    for f in editor.folders() do items.push(editor.item{ id: "in:{f}", label: name_of(place(f)), detail: f }) end
-    editor.pick("Show the Repository Of", items, fun(id: str) do
-        held = id != "follow"
-        var to: str = place(editor.working())
-        if held do to = place(id[4..]) end
-        # what says that it is held is drawn again though the folder stays
-        if to == shown do changed() end
-        or do show(to) end
-    end)
+# show a folder's repository and stay on it
+fun hold(where: str) do
+    held = true
+    turn(where)
+end
+
+# show the repository of the folder worked in, and follow it from here
+fun release() do
+    held = false
+    turn(place(editor.working()))
+end
+
+# show a folder's repository, drawn again though it is the one shown, as whether it is held
+# is said with it
+fun turn(where: str) do
+    if where == shown do changed() end
+    or do show(where) end
 end
 
 # keep up with the folders there are and the one worked in
