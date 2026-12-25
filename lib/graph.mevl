@@ -3,6 +3,7 @@
 # the commit or label the cursor is on, with buttons for what is done with it
 
 use lib.actions
+use lib.chooser
 use lib.fit
 use lib.git
 use lib.lanes
@@ -741,6 +742,7 @@ fun setup() do
         command.spec{ name: "git.graph_next", title: "Git: Next Match", keys: "n", at: GRAPH, hint: "next", run: fun() do next(1) end },
         command.spec{ name: "git.graph_previous", title: "Git: Previous Match", keys: "shift+n", at: GRAPH, hint: "previous", run: fun() do next(-1) end },
         command.spec{ name: "git.graph_scope", title: "Git: Graph of Every Branch or of HEAD", keys: "a", at: GRAPH, hint: "all/HEAD", run: toggle },
+        command.spec{ name: "git.graph_folder", title: "Git: Choose the Folder of the Graph", keys: "w", at: GRAPH, run: chooser.open },
         command.spec{ name: "git.graph_refresh", title: "Git: Read the Graph Again", keys: "shift+r", at: GRAPH, hint: "refresh", run: load }
     ]
     # a key acts on the commits that are shown
@@ -755,7 +757,7 @@ fun setup() do
         ["git.graph_revert", "Revert"], ["git.graph_reset", "Reset Here"], ["git.graph_tag", "Tag"],
         ["git.graph_copy", "Copy the Hash"], ["git.graph_rebase", "Rebase From Here"], ["git.graph_merge", "Merge Into HEAD"],
         ["git.graph_onto", "Rebase HEAD Onto"], ["git.graph_delete", "Delete the Branch"], ["git.graph_push", "Push the Branch"],
-        ["git.graph_pull", "Pull the Branch"]
+        ["git.graph_pull", "Pull the Branch"], ["git.graph_folder", "Choose the Folder to Show"]
     ]
     for o in offers do menu.add(menu.spec{ at: "pane", command: o[1], label: o[2] }) end
     git.on_change(fun() do

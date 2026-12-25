@@ -2,6 +2,7 @@
 # of stashes, branches, recent commits and remotes
 
 use lib.actions
+use lib.chooser
 use lib.git
 use lib.graph
 use lib.log
@@ -190,12 +191,13 @@ fun stops(out: str) str do
     ret ""
 end
 
-# the row that says whose repository this is, when there is more than one folder
+# the row that says whose repository this is and opens the list of the others, when there is
+# more than one folder
 fun whose() []view.row do
     if not git.several() do ret [] end
     var parts: []view.part = [part(git.name_of(git.here()), "note")]
-    if git.held do parts.push(part("  stays on this folder", "muted")) end
-    ret [view.row{ id: "folder", parts: parts }]
+    if git.held do parts.push(part("  pinned", "muted")) end
+    ret [view.row{ id: "folder", parts: parts, menu: true }]
 end
 
 fun refresh() do
@@ -339,7 +341,7 @@ end
 # show what a row is: a file's changes, a stash, or a commit or branch in the graph
 fun open(id: str) do
     var r: []str = parts_of(id)
-    if id == "folder" do git.choose() end
+    if id == "folder" do chooser.open() end
     or r[1] == "staged" or r[1] == "changed" or r[1] == "clash" do pages.show_file(r[1], r[2]) end
     or r[1] == "new" do editor.open(git.path(r[2])) end
     or r[1] == "stash" do pages.show_stash(r[2]) end
@@ -390,7 +392,7 @@ fun setup() do
         command.spec{ name: "git.skip", title: "Git: Skip the Commit It Stopped On", keys: "shift+s", at: PANEL, hint: "skip", run: fun() do go_on("skip") end },
         command.spec{ name: "git.abort", title: "Git: Give Up What Is Stopped", keys: "shift+x", at: PANEL, hint: "abort", run: fun() do go_on("abort") end }
     ]
-    keys.push(command.spec{ name: "git.folder", title: "Git: Choose the Folder to Show", keys: "w", at: PANEL, run: git.choose })
+    keys.push(command.spec{ name: "git.folder", title: "Git: Choose the Folder to Show", keys: "w", at: PANEL, run: chooser.open })
     # a key acts on what is on the panel
     for k in keys do
         k.run = on_seen(k.run)

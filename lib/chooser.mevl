@@ -1,0 +1,58 @@
+# the list of the project's folders, to choose whose repository is shown: each with its
+# branch and how much is changed in it, read as the list is asked for
+
+use lib.git
+use lib.status
+use mide.editor
+use mide.setting
+
+# what is said of a folder, from git's status of it, nil when git gave none
+fun about(out: str) str do
+    if out == nil do ret "in no git repository" end
+    var s: status.state = status.parse(out)
+    if not setting.get("untracked") do s.untracked = [] end
+    var said: str = s.branch
+    if s.detached do said = "detached" end
+    var n: num = status.files(s)
+    if n == 1 do ret "{said}, 1 change" end
+    if n > 1 do ret "{said}, {n} changes" end
+    ret said
+end
+
+# a choice as the list has it, the current one ticked
+fun item(id: str, label: str, detail: str, current: bool) editor.item do
+    var tick: str = "  "
+    if current do tick = "✓ " end
+    ret editor.item{ id: id, label: "{tick}{label}", detail: detail }
+end
+
+fun offer(folders: []str, said: rec) do
+    var items: []editor.item = [item("follow", "Follow the Folder You're Working In", git.name_of(git.place(editor.working())), not git.held)]
+    for f in folders do
+        items.push(item("in:{f}", git.name_of(git.place(f)), about(said[f]), git.held and git.place(f) == git.shown))
+    end
+    editor.pick("Show the Repository Of", items, fun(id: str) do
+        if id == "follow" do git.release() end
+        or do git.hold(git.place(id[4..])) end
+    end)
+end
+
+# choose whose repository is shown, or have it follow the folder being worked in
+fun open() do
+    if not git.several() do
+        editor.say("the project has one folder. Project: Add Folder adds another")
+        ret
+    end
+    var folders: []str = editor.folders()
+    var said:    rec   = {}
+    var left:    num   = folders.len
+    for f in folders do
+        git.within(git.place(f), fun() do
+            git.look(["status", "--porcelain=v2", "--branch", "--show-stash", "-z"], fun(code: num, out: str, errs: str) do
+                if code == 0 do said[f] = out end
+                left = left - 1
+                if left == 0 do offer(folders, said) end
+            end)
+        end)
+    end
+end
