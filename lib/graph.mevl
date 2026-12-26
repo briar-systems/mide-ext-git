@@ -20,6 +20,7 @@ use mide.event
 use mide.menu
 use mide.setting
 use mide.view
+use std.math
 use std.text
 
 var GRAPH: str = "git.graph"
@@ -44,6 +45,9 @@ var read:     rec           = {}  # and what was read of it
 var found:    []num         = []
 var room:     num           = 0  # the cells a row has, 0 until the view is drawn
 var fits:     fit.fit       = fit.at(0, 1)  # what is shown of a commit in them
+var top:      num           = 1   # the first commit on screen
+var bottom:   num           = 50  # and the last, a screen's worth until the view is drawn
+var kept:     []num         = []  # the lanes it draws: those the commits on screen use, as they fit
 
 fun part(t: str, tone: str = "", stops: bool = false) view.part do
     ret view.part{ text: t, tone: tone, stop: stops }
@@ -54,12 +58,13 @@ fun lane_tone(lane: num) str do
     ret "lane{(lane - 1) % 8 + 1}"
 end
 
-# a commit's lanes as parts, a part for each run of cells in one lane
+# a commit's lanes as parts, a part for each run of cells in one lane, those not kept
+# left out
 fun drawn(r: lanes.row) []view.part do
     var out:     []view.part = []
     var stretch: str         = ""
     var lane:    num         = -1
-    for c in r.cells do
+    for c in lanes.narrowed(r, kept) do
         if c.lane != lane and stretch != "" do
             out.push(part(stretch, lane_tone(lane)))
             stretch = ""
@@ -115,13 +120,14 @@ end
 
 # work out what is shown in the room there is, and say whether that changed
 fun refit() bool do
-    var w: num = 1
-    for r in rows do
-        if r.cells.len > w do w = r.cells.len end
-    end
-    var was: str = "{fits}"
-    fits = fit.at(room, w)
-    ret "{fits}" != was
+    var was:  str = "{fits} {kept}"
+    var last: num = bottom
+    if last > rows.len do last = rows.len end
+    kept = lanes.used(rows, top, last)
+    # a lane takes two cells, but for the last, which has no gap after it
+    fits = fit.at(room, 2 * kept.len - 1)
+    kept = lanes.best(rows, top, last, kept, math.floor((fits.lanes + 1) / 2))
+    ret "{fits} {kept}" != was
 end
 
 # lay the columns out again as the view's width changes
@@ -129,6 +135,14 @@ fun resized(w: num) do
     room = w
     if refit() do view.columns(GRAPH, columns()) end
     keep_up()
+end
+
+# lay the lanes out for the commits on screen, so a branch nested deep out of sight takes no
+# room beside them
+fun scrolled(first: num, last: num) do
+    top    = first
+    bottom = last
+    if refit() do view.columns(GRAPH, columns()) end
 end
 
 # name the folder over the commits, or no more, as there come to be several or one
@@ -167,6 +181,7 @@ fun spec() view.spec do
         cursor: "part",
         moved: moved,
         resized: resized,
+        scrolled: scrolled,
         detail_resized: fun(w: num) do detail_now() end,
         detail_pick: fun(id: str) do git.within(seen, fun() do detail_pick(id) end) end,
         restore: restore

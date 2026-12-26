@@ -195,3 +195,39 @@ check.eq("two roots", drawing(history("two roots", ["m a z", "z", "a"])), ["●�
 # a parent never listed leaves its lane waiting past the last row, as a log cut short does
 var cut: []lanes.row = lanes.layout(["b", "a"], [["a"], ["gone"]])
 check.eq("cut short", cut[2].after, ["gone"])
+
+# the rows from one to another in the lanes they use alone
+fun window(rows: []lanes.row, from: num, to: num) []str do
+    var kept: []num = lanes.used(rows, from, to)
+    var out:  []str = []
+    for i in from..to do
+        var line: str = ""
+        for c in lanes.narrowed(rows[i], kept) do line = line + c.glyph end
+        out.push(line)
+    end
+    ret out
+end
+
+check.about("lanes of the rows on screen")
+check.eq("all of them", window(crossing, 1, 6), drawing(crossing))
+check.eq("a free lane is left out, and a line crosses to the next", window(crossing, 5, 6), ["● │", "●─╯"])
+check.eq("lanes deeper than the rows reach are left out", window(crossing, 1, 1), ["●"])
+check.eq("a lane alone far in is drawn first", lanes.used(history("far in", ["m a b c", "a", "b", "c"]), 4, 4), [3])
+check.eq("no rows use none", lanes.used([], 1, 0), [])
+var kept_colors: []num = []
+for c in lanes.narrowed(crossing[6], [1, 3]) do kept_colors.push(c.lane) end
+check.eq("lanes keep their colors", kept_colors, [1, 3, 3])
+# with room for fewer, the lanes that hold commits stay and the lines that pass by go
+var deep: []lanes.row = history("deep", ["a r", "b r", "c1 c2", "c2 c3", "c3 r", "r"])
+check.eq("commits before lines", lanes.best(deep, 3, 5, [1, 2, 3], 1), [3])
+check.eq("the leftmost of as many", lanes.best(deep, 3, 5, [1, 2, 3], 2), [1, 3])
+check.eq("all where they fit", lanes.best(deep, 3, 5, [1, 2, 3], 3), [1, 2, 3])
+fun text_of(cells: []lanes.cell) str do
+    var out: str = ""
+    for c in cells do out = out + c.glyph end
+    ret out
+end
+var merge: []lanes.row = history("merge past", ["x p", "m n q", "o p", "n p", "q p", "p"])
+check.eq("a line to a lane left out", lanes.line(merge[2]), "│ ●─╮")
+check.eq("does not run on to the next", text_of(lanes.narrowed(merge[2], [1, 2, 4])), "│ ● ")
+check.eq("a line over a lane left out goes on", text_of(lanes.narrowed(crossing[6], [1, 3])), "●─╯")
