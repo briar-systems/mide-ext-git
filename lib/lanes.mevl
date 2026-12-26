@@ -210,6 +210,68 @@ fun beyond(j: num, from: num, target: rec, width: num) num do
     ret from
 end
 
+# the lanes some of the rows from one to another use, leftmost first. a lane is used where it
+# holds a commit or a line that runs down, turns or ends in it, and not where a line only
+# crosses it on the way to another
+fun used(rows: []row, from: num, to: num) []num do
+    var on:   rec = {}
+    var most: num = 0
+    for i in from..to do
+        for k, c in rows[i].cells do
+            if k % 2 == 1 and c.glyph != " " and c.glyph != "─" do
+                var j: num = (k + 1) / 2
+                on[j] = true
+                if j > most do most = j end
+            end
+        end
+    end
+    var out: []num = []
+    for j in 1..most do
+        if on[j] != nil do out.push(j) end
+    end
+    ret out
+end
+
+# those of some lanes there is room for, leftmost first: the ones that hold the most commits
+# of the rows from one to another, so a commit is seen before a line that only passes by
+fun best(rows: []row, from: num, to: num, kept: []num, room: num) []num do
+    if kept.len <= room do ret kept end
+    var holds: rec = {}
+    for j in kept do holds[j] = 0 end
+    for i in from..to do holds[rows[i].lane] = holds[rows[i].lane] + 1 end
+    # those with the most are taken first, and of as many the leftmost
+    var takes: rec = {}
+    for n in 1..room do
+        var pick: num = nil
+        for j in kept do
+            if takes[j] == nil and (pick == nil or holds[j] > holds[pick]) do pick = j end
+        end
+        takes[pick] = true
+    end
+    var out: []num = []
+    for j in kept do
+        if takes[j] != nil do out.push(j) end
+    end
+    ret out
+end
+
+# a row's cells in some of its lanes alone, each with the gap to its right, which a line
+# crosses when it runs all the way to the next of them
+fun narrowed(r: row, kept: []num) []cell do
+    var out: []cell = []
+    for n, j in kept do
+        if 2 * j - 1 > r.cells.len do brk end
+        out.push(r.cells[2 * j - 1])
+        if n < kept.len and 2 * j <= r.cells.len do
+            var gap: cell = r.cells[2 * j]
+            var far: num  = 2 * kept[n + 1] - 2
+            if far > r.cells.len or r.cells[far].glyph == " " do gap = cell{ glyph: " ", lane: 0 } end
+            out.push(gap)
+        end
+    end
+    ret out
+end
+
 # a row's glyphs as one text
 fun line(r: row) str do
     var out: str = ""
