@@ -26,11 +26,11 @@ def link as {
 # a commit's row
 def row as {
     oid:    str
-    lane:   num  # the lane of the commit
-    cells:  []cell
-    before: []str  # what each lane waited for above the row, "" for a free lane
-    after:  []str  # and below it
-    ends:   []num  # the lanes that end in the commit
+    lane:   num     # the lane of the commit
+    cells:  []cell  # empty until drawn is asked for them
+    before: []str   # what each lane waited for above the row, "" for a free lane
+    after:  []str   # and below it
+    ends:   []num   # the lanes that end in the commit
     links:  []link
 }
 
@@ -85,8 +85,16 @@ end
 
 # lay out commits given as their ids and each one's parents, in the order they are listed
 fun layout(oids: []str, parents: [][]str) []row do
-    var rows:  []row = []
+    var rows: []row = []
+    extend(rows, oids, parents)
+    ret rows
+end
+
+# lay out the commits that come after those of some rows, and add their rows to them
+fun extend(rows: []row, oids: []str, parents: [][]str) do
+    # the lanes go on as the last row left them
     var lanes: []str = []
+    if rows.len > 0 do lanes = rows[rows.len].after[..] end
     for i, oid in oids do
         var r:  row = row{ oid: oid, before: trimmed(lanes) }
         var at: num = holding(lanes, oid)
@@ -119,10 +127,8 @@ fun layout(oids: []str, parents: [][]str) []row do
         end
         lanes   = trimmed(lanes)
         r.after = lanes[..]
-        r.cells = draw(r)
         rows.push(r)
     end
-    ret rows
 end
 
 # the lane a list of strings has at j, "" past its end
@@ -131,7 +137,12 @@ fun lane_of(lanes: []str, j: num) str do
     ret lanes[j]
 end
 
-# the cells of a row
+# the cells of a row, drawn the first time they are asked for, as few of many rows are shown
+fun drawn(r: row) []cell do
+    if r.cells.len == 0 do r.cells = draw(r) end
+    ret r.cells
+end
+
 fun draw(r: row) []cell do
     var width: num = r.lane
     if r.before.len > width do width = r.before.len end
@@ -217,7 +228,7 @@ fun used(rows: []row, from: num, to: num) []num do
     var on:   rec = {}
     var most: num = 0
     for i in from..to do
-        for k, c in rows[i].cells do
+        for k, c in drawn(rows[i]) do
             if k % 2 == 1 and c.glyph != " " and c.glyph != "─" do
                 var j: num = (k + 1) / 2
                 on[j] = true
@@ -258,14 +269,15 @@ end
 # a row's cells in some of its lanes alone, each with the gap to its right, which a line
 # crosses when it runs all the way to the next of them
 fun narrowed(r: row, kept: []num) []cell do
-    var out: []cell = []
+    var out:   []cell = []
+    var cells: []cell = drawn(r)
     for n, j in kept do
-        if 2 * j - 1 > r.cells.len do brk end
-        out.push(r.cells[2 * j - 1])
-        if n < kept.len and 2 * j <= r.cells.len do
-            var gap: cell = r.cells[2 * j]
+        if 2 * j - 1 > cells.len do brk end
+        out.push(cells[2 * j - 1])
+        if n < kept.len and 2 * j <= cells.len do
+            var gap: cell = cells[2 * j]
             var far: num  = 2 * kept[n + 1] - 2
-            if far > r.cells.len or r.cells[far].glyph == " " do gap = cell{ glyph: " ", lane: 0 } end
+            if far > cells.len or cells[far].glyph == " " do gap = cell{ glyph: " ", lane: 0 } end
             out.push(gap)
         end
     end
@@ -275,6 +287,6 @@ end
 # a row's glyphs as one text
 fun line(r: row) str do
     var out: str = ""
-    for c in r.cells do out = out + c.glyph end
+    for c in drawn(r) do out = out + c.glyph end
     ret out
 end

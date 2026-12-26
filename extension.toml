@@ -1,6 +1,6 @@
 id      = "git"
 name    = "Git"
-version = "0.9.1"
+version = "0.9.2"
 about   = "a panel of what changed, a graph of the commits with what is done with them, hunk staging and interactive rebase"
 mide    = "0.23.0"
 runs    = ["git"]

@@ -35,10 +35,16 @@ end
 
 # read a log written with args
 fun parse(out: str) []commit do
+    var f: []str = fields.nul(out)
+    ret some(f, 1, f.len)
+end
+
+# read so many commits, or as many as there are, from the fields of a log, as fields.nul
+# gives them, the first being the from-th
+fun some(f: []str, from: num, count: num) []commit do
     var all: []commit = []
-    var f:   []str    = fields.nul(out)
-    var i:   num      = 1
-    for i + FIELDS - 1 <= f.len do
+    var i:   num      = (from - 1) * FIELDS + 1
+    for all.len < count and i + FIELDS - 1 <= f.len do
         var c: commit = commit{ oid: f[i], author: f[i + 3], email: f[i + 4], subject: f[i + 6] }
         if f[i + 1] != "" do c.parents = text.split(f[i + 1], " ") end
         c.labels = refs.decorations(f[i + 2])

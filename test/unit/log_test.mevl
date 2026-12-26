@@ -1,3 +1,4 @@
+use lib.fields
 use lib.log
 use test.unit.fixtures
 use test.unit.check
@@ -17,3 +18,7 @@ check.eq("search a hash", log.search(cs, top.oid[..7]), [1])
 check.eq("search an author", log.search(cs, "ada").len, 7)
 check.eq("args over all", log.args(true, 500), ["log", "--topo-order", "-z", "--decorate=full", "--format={log.FORMAT}", "--max-count=500", "--exclude=refs/stash", "--all", "--"])
 check.eq("args of HEAD", log.args(false)[6], "HEAD")
+var parts: []str = fields.nul(fixtures.get("feature.log"))
+check.eq("a part of a log", log.some(parts, 2, 2), cs[2..3])
+check.eq("and what is left of it", log.some(parts, cs.len, 5), cs[cs.len..])
+check.eq("and none past it", log.some(parts, cs.len + 1, 5), [])

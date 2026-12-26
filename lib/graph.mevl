@@ -4,6 +4,7 @@
 
 use lib.actions
 use lib.chooser
+use lib.fields
 use lib.fit
 use lib.git
 use lib.lanes
@@ -24,6 +25,18 @@ use std.math
 use std.text
 
 var GRAPH: str = "git.graph"
+var PART:  num = 1000  # the commits read at a time
+
+# what was read of a folder's log so far, put in place once it is whole
+def reading as {
+    folder:   str
+    fields:   []str  # the log's, as log.some reads them
+    commits:  []log.commit
+    rows:     []lanes.row
+    at:       rec  # each commit's position, by its hash
+    branches: []refs.branch
+    remotes:  []refs.remote
+}
 
 var scope:    str           = ""  # "all" or "head", "" until the setting is read
 var commits:  []log.commit  = []
@@ -34,7 +47,7 @@ var remotes:  []refs.remote = []
 var loaded:   bool          = false
 var busy:     bool          = false
 var again:    bool          = false
-var seen:     str           = ""     # the folder the commits were read in
+var seen:     str           = ""   # the folder the commits were read in
 var target:   rec           = nil  # what to put the cursor on once read: {oid, ref}
 var here:     str           = ""   # the commit the cursor is on
 var stop:     num           = 1    # and its stop: its labels first, then its message
@@ -43,11 +56,11 @@ var query:    str           = ""
 var read_of:  str           = ""  # the commit whose detail was read last
 var read:     rec           = {}  # and what was read of it
 var found:    []num         = []
-var room:     num           = 0  # the cells a row has, 0 until the view is drawn
+var room:     num           = 0             # the cells a row has, 0 until the view is drawn
 var fits:     fit.fit       = fit.at(0, 1)  # what is shown of a commit in them
-var top:      num           = 1   # the first commit on screen
-var bottom:   num           = 50  # and the last, a screen's worth until the view is drawn
-var kept:     []num         = []  # the lanes it draws: those the commits on screen use, as they fit
+var top:      num           = 1             # the first commit on screen
+var bottom:   num           = 50            # and the last, a screen's worth until the view is drawn
+var kept:     []num         = []            # the lanes it draws: those the commits on screen use, as they fit
 
 fun part(t: str, tone: str = "", stops: bool = false) view.part do
     ret view.part{ text: t, tone: tone, stop: stops }
@@ -215,41 +228,60 @@ fun load_here() do
         branches: ["for-each-ref", "--format={refs.BRANCH_FORMAT}", "refs/heads", "refs/remotes"],
         remotes: ["remote", "-v"]
     }, fun(got: rec) do
-        busy    = false
-        # another folder is shown by now
-        if git.here() != git.shown do
-            again = false
-            load()
-            ret
-        end
-        seen    = git.here()
-        commits = []
-        if got.log != nil do commits = log.parse(got.log) end
-        branches = []
-        if got.branches != nil do branches = refs.branches(got.branches) end
-        remotes = []
-        if got.remotes != nil do remotes = refs.remotes(got.remotes) end
-        var oids:    []str   = []
-        var parents: [][]str = []
-        at_oid = {}
-        for i, c in commits do
-            oids.push(c.oid)
-            parents.push(c.parents)
-            at_oid[c.oid] = i
-        end
-        rows    = lanes.layout(oids, parents)
-        loaded  = true
-        read_of = ""
-        refit()
-        view.title(GRAPH, title())
-        view.columns(GRAPH, columns())
-        view.count(GRAPH, commits.len)
-        aim()
-        if again do
-            again = false
-            load()
-        end
+        var r: reading = reading{ folder: git.here() }
+        if got.log != nil do r.fields = fields.nul(got.log) end
+        if got.branches != nil do r.branches = refs.branches(got.branches) end
+        if got.remotes != nil do r.remotes = refs.remotes(got.remotes) end
+        read_on(r)
     end)
+end
+
+# read the next commits of a log and lay their lanes out, a part at a time, as a long log
+# takes longer than the editor should wait on. what is shown stays until all of it is read
+fun read_on(r: reading) do
+    busy = false
+    # another folder is shown by now
+    if r.folder != git.shown do
+        again = false
+        load()
+        ret
+    end
+    var oids:    []str   = []
+    var parents: [][]str = []
+    for c in log.some(r.fields, r.commits.len + 1, PART) do
+        r.commits.push(c)
+        r.at[c.oid] = r.commits.len
+        oids.push(c.oid)
+        parents.push(c.parents)
+    end
+    lanes.extend(r.rows, oids, parents)
+    if oids.len == PART do
+        busy = true
+        event.after(0, fun() do git.within(r.folder, fun() do read_on(r) end) end)
+        ret
+    end
+    put(r)
+    if again do
+        again = false
+        load()
+    end
+end
+
+# show what was read
+fun put(r: reading) do
+    seen     = r.folder
+    commits  = r.commits
+    rows     = r.rows
+    at_oid   = r.at
+    branches = r.branches
+    remotes  = r.remotes
+    loaded   = true
+    read_of  = ""
+    refit()
+    view.title(GRAPH, title())
+    view.columns(GRAPH, columns())
+    view.count(GRAPH, commits.len)
+    aim()
 end
 
 # put the cursor where it was asked to go, once the commits are read
@@ -399,7 +431,7 @@ end
 # read, its whole message, the branches that hold it, and its files with their counts
 fun detail_rows(c: log.commit, got: rec) []view.row do
     var out: []view.row = []
-    var w: num = view.detail_width(GRAPH)
+    var w:   num        = view.detail_width(GRAPH)
     for l in prose.set([], [part(c.subject)], w) do out.push(view.row{ head: true, parts: l }) end
     if got.body != nil do
         var body:  []str = text.split(text.trim(got.body), "\n")
